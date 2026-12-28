@@ -1,65 +1,147 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Predictor 5.6</title>
+<title>Dragon Predictor 5.7</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:10px;background:#091726;color:#fff;font:15px -apple-system,Arial,sans-serif}
+
+body{
+ margin:0;
+ padding:10px;
+ background:#091726;
+ color:white;
+ font:15px -apple-system,Arial,sans-serif
+}
+
 main{max-width:560px;margin:auto}
 h1{font-size:22px;color:#8af4be}
-.card{background:#1b3048;border-radius:13px;padding:12px;margin:10px 0}
-button,label.file{display:inline-block;border:0;border-radius:10px;padding:12px;background:#087c63;color:white;font-weight:750;font-size:14px;text-align:center;cursor:pointer}
+
+.card{
+ background:#1b3048;
+ border-radius:13px;
+ padding:12px;
+ margin:10px 0
+}
+
+.row{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin:8px 0
+}
+
+.row>*{flex:1;min-width:0}
+
+button,.filebtn{
+ display:inline-block;
+ border:0;
+ border-radius:10px;
+ padding:12px 6px;
+ background:#087c63;
+ color:white;
+ font-weight:bold;
+ font-size:14px;
+ text-align:center;
+ cursor:pointer
+}
+
 button:disabled{opacity:.4}
 .gold{background:#f4bc0b;color:#102035}
-.row{display:flex;align-items:center;gap:8px;margin:8px 0}
-.row>*{flex:1;min-width:0}
 input[type=file]{display:none}
-video,#still{width:100%;max-height:290px;object-fit:contain;background:#000;border-radius:10px}
+
+video,#still{
+ width:100%;
+ max-height:290px;
+ object-fit:contain;
+ background:#000;
+ border-radius:10px
+}
+
 #still{display:none}
-#status{color:#fde68a;font-weight:bold;min-height:24px}
-#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.pick{background:#225078;border-radius:10px;text-align:center;padding:9px 2px}
-.pick b{font-size:36px;display:block;color:#ffe57c}
+
+#status{
+ color:#fde68a;
+ font-weight:bold;
+ min-height:24px
+}
+
+#picks{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:7px
+}
+
+.pick{
+ background:#225078;
+ border-radius:10px;
+ text-align:center;
+ padding:9px 2px
+}
+
+.pick b{
+ display:block;
+ font-size:36px;
+ color:#ffe57c
+}
+
 .pick small{font-size:11px}
 #preview{display:none;width:100%}
-#diagnostics{white-space:pre-wrap;font-size:12px;color:#c9d6e4}
-p{font-size:13px;color:#c7d6e5;line-height:1.4}
+
+#diagnostics{
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ font-size:12px;
+ color:#c9d6e4
+}
+
+p{
+ font-size:13px;
+ color:#c7d6e5;
+ line-height:1.4
+}
 </style>
 </head>
+
 <body>
 <main>
 
-<h1>🐎 Dragon Predictor 5.6</h1>
+<h1>🐎 Dragon Predictor 5.7</h1>
 
 <section class="card">
 <div class="row">
-<b id="race">RACE 1 / 10</b>
+<strong id="race">RACE 1 / 10</strong>
 <button id="next" type="button">NEXT RACE →</button>
 </div>
 </section>
 
 <section class="card">
+
 <video id="video" autoplay muted playsinline></video>
 <img id="still" alt="Captured race statistics">
 
 <p id="status" aria-live="polite">
-Start camera or choose a test photo.
+Start camera or choose a photograph.
 </p>
 
 <div class="row">
 <button id="start" type="button">START CAMERA</button>
-<button id="snap" class="gold" type="button">📸 CAPTURE NOW</button>
+<button id="snap" class="gold" type="button">
+📸 CAPTURE NOW
+</button>
 </div>
 
 <div class="row">
 <button id="retake" type="button">↻ RETAKE</button>
-<label class="file">
+
+<label class="filebtn">
 CHOOSE PHOTO
 <input id="file" type="file" accept="image/*">
 </label>
 </div>
+
 </section>
 
 <section class="card">
@@ -69,15 +151,14 @@ CHOOSE PHOTO
 </section>
 
 <section class="card">
-<h3>Scanner Verification</h3>
+<h3>🔍 Scanner Verification</h3>
 <canvas id="preview"></canvas>
 <div id="diagnostics">No image analyzed.</div>
 </section>
 
 <p>
-Experimental prototype. Unverified chart readings or labels
-will not generate picks. Rankings are not established winning
-probabilities.
+Experimental prototype. Chart readings and rankings
+are not validated winning probabilities.
 </p>
 
 </main>
@@ -146,7 +227,7 @@ function warmOCR(){
  return workerPromise;
 }
 
-function stop(){
+function stopCamera(){
  if(timer)clearInterval(timer);
  timer=null;
 
@@ -158,9 +239,9 @@ function stop(){
  video.srcObject=null;
 }
 
-async function start(){
+async function startCamera(){
  warmOCR()?.catch(()=>{});
- stop();
+ stopCamera();
 
  serial++;
  busy=false;
@@ -184,10 +265,10 @@ async function start(){
 
   say("Align the three charts. Auto-capture is watching.");
 
-  timer=setInterval(check,300);
+  timer=setInterval(checkFrame,300);
 
  }catch(error){
-  say("Camera unavailable. Choose Photo or check permissions.");
+  say("Camera unavailable. Choose Photo.");
  }
 }
 
@@ -199,7 +280,7 @@ const qualityContext=qualityCanvas.getContext(
  "2d",{willReadFrequently:true}
 );
 
-function check(){
+function checkFrame(){
  if(busy||!stream||video.readyState<2)return;
 
  qualityContext.drawImage(video,0,0,240,180);
@@ -234,36 +315,32 @@ function check(){
   stable=0;
  }
 
- say(stable?
-  "Hold steady...":
-  "Align charts and hold steady..."
- );
+ if(stable<4){
+  say("Align charts and hold steady...");
+  return;
+ }
 
- if(stable>=4){
-  const test=document.createElement("canvas");
-  test.width=W;
-  test.height=H;
+ const test=document.createElement("canvas");
+ test.width=W;
+ test.height=H;
 
-  const context=test.getContext("2d",{
-   willReadFrequently:true
-  });
+ const ctx=test.getContext("2d",{
+  willReadFrequently:true
+ });
 
-  context.drawImage(video,0,0,W,H);
+ ctx.drawImage(video,0,0,W,H);
 
-  const pixels=context.getImageData(
-   0,0,W,H
-  ).data;
+ const pixels=ctx.getImageData(0,0,W,H).data;
 
-  if(findBoxes(pixels)){
-   snap();
-  }else{
-   stable=0;
-   say("Hold all three charts in view...");
-  }
+ if(findBoxes(pixels)){
+  captureNow();
+ }else{
+  stable=0;
+  say("Hold all three charts in view...");
  }
 }
 
-function snap(){
+function captureNow(){
  if(busy||video.readyState<2)return;
 
  const canvas=document.createElement("canvas");
@@ -272,11 +349,11 @@ function snap(){
 
  canvas.getContext("2d").drawImage(video,0,0);
 
- load(canvas);
+ loadImage(canvas);
 }
 
-function load(canvas){
- stop();
+function loadImage(canvas){
+ stopCamera();
  busy=true;
 
  const token=++serial;
@@ -308,7 +385,6 @@ function hsv(r,g,b){
   }else{
    hue=(r-g)/difference+4;
   }
-
   hue*=30;
  }
 
@@ -430,8 +506,7 @@ function findBoxes(data){
   ){
    boxes.push({
     x:x0,y:y0,
-    w:width,h:height,
-    area:tail
+    w:width,h:height
    });
   }
  }
@@ -509,6 +584,8 @@ function blocks(data,box){
  return counts;
 }
 
+/* Complete chart-label matching */
+
 function norm(text){
  return text.toLowerCase()
   .replace(/0/g,"o")
@@ -517,8 +594,8 @@ function norm(text){
   .replace(/[^a-z]/g,"");
 }
 
-function dist(a,b){
- let row=Array.from(
+function distance(a,b){
+ let previous=Array.from(
   {length:b.length+1},(_,i)=>i
  );
 
@@ -528,92 +605,84 @@ function dist(a,b){
   for(let j=1;j<=b.length;j++){
    next[j]=Math.min(
     next[j-1]+1,
-    row[j]+1,
-    row[j-1]+
+    previous[j]+1,
+    previous[j-1]+
      (a[i-1]===b[j-1]?0:1)
    );
   }
 
-  row=next;
+  previous=next;
  }
 
- return row[b.length];
+ return previous[b.length];
 }
 
-function match(text,options){
+const knownLabels=[
+ ["jockey","earnings","jockey earnings"],
+ ["horse","earnings","horse earnings"],
+ ["trainer","earnings","trainer earnings"],
+
+ ["jockey","first","jockey first places"],
+ ["jockey","second","jockey second places"],
+ ["jockey","third","jockey third places"],
+
+ ["horse","first","horse first places"],
+ ["horse","second","horse second places"],
+ ["horse","third","horse third places"],
+
+ ["trainer","first","trainer first places"],
+ ["trainer","second","trainer second places"],
+ ["trainer","third","trainer third places"]
+];
+
+function parse(text){
  const words=text.toLowerCase()
   .split(/[^a-z0-9]+/)
   .filter(Boolean);
 
- const candidates=[
-  ...words,
-  ...words.slice(0,-1).map(
-   (word,i)=>word+words[i+1]
-  )
- ];
+ const candidates=[];
 
- let best={value:null,score:0};
-
- for(const [name,aliases] of Object.entries(options)){
-  for(const alias of aliases){
-   const target=norm(alias);
-
-   for(const token of candidates){
-    const candidate=norm(token);
-    if(candidate.length<3)continue;
-
-    const score=1-
-     dist(candidate,target)/
-     Math.max(candidate.length,target.length);
-
-    if(score>best.score){
-     best={value:name,score};
-    }
+ for(let i=0;i<words.length;i++){
+  for(let length=1;length<=4;length++){
+   if(i+length<=words.length){
+    candidates.push(
+     norm(words.slice(i,i+length).join(""))
+    );
    }
   }
  }
 
- return best;
-}
+ let best=null;
+ let bestScore=0;
 
-const subjects={
- horse:["horse","horses"],
- jockey:["jockey","jockly","jocky"],
- trainer:["trainer","trainr","tiummen","tiumhen"]
-};
+ for(const [subject,stat,label] of knownLabels){
+  const target=norm(label);
 
-const statistics={
- earnings:["earnings","earning","eraringe"],
- first:["first","1st"],
- second:["second","2nd","soomd","s00md"],
- third:["third","3rd"]
-};
+  for(const candidate of candidates){
+   if(!candidate)continue;
 
-function parse(text){
- const subject=match(text,subjects);
- const statistic=match(text,statistics);
+   const similarity=1-
+    distance(candidate,target)/
+    Math.max(candidate.length,target.length);
+
+   if(similarity>bestScore){
+    bestScore=similarity;
+    best={subject,stat};
+   }
+  }
+ }
 
  return {
-  subject:subject.score>=.62?
-   subject.value:null,
-
-  stat:statistic.score>=.62?
-   statistic.value:null,
-
-  confidence:Math.min(
-   subject.score,
-   statistic.score
-  ),
-
+  subject:bestScore>=.68?best.subject:null,
+  stat:bestScore>=.68?best.stat:null,
+  confidence:bestScore,
   text:text.trim().replace(/\s+/g," ")
  };
 }
 
-async function labels(source,boxes){
+async function recognizeLabels(source,boxes){
  if(typeof Tesseract==="undefined"){
-  throw Error(
-   "OCR unavailable: check internet connection."
-  );
+  throw Error("OCR library unavailable.");
  }
 
  if(!worker){
@@ -747,9 +816,6 @@ async function analyze(source,token){
   preview.style.display="block";
 
   $("diagnostics").textContent=
-   boxes.map(box=>
-    `box ${box.x},${box.y},${box.w}x${box.h}`
-   ).join(" | ")+"\n"+
    counts.map((row,i)=>
     ["LEFT","MIDDLE","RIGHT"][i]+
     ": "+row.join(", ")
@@ -757,14 +823,16 @@ async function analyze(source,token){
 
   say("Charts found. Reading category labels...");
 
-  const categories=await labels(source,boxes);
+  const categories=await recognizeLabels(
+   source,boxes
+  );
 
   if(token!==serial)return;
 
   $("diagnostics").textContent+="\n"+
    categories.map((category,i)=>
     ["LEFT","MIDDLE","RIGHT"][i]+
-    " label: "+(category.text||"unreadable")+
+    " label: "+category.text+
     " => "+(category.subject||"?")+
     "/"+(category.stat||"?")
    ).join("\n");
@@ -772,7 +840,7 @@ async function analyze(source,token){
   if(categories.some(category=>
    !category.subject||
    !category.stat||
-   category.confidence<.62
+   category.confidence<.68
   )){
    throw Error(
     "One or more chart labels could not be verified."
@@ -833,7 +901,7 @@ async function analyze(source,token){
   say("Experimental picks ready.");
 
   $("result").textContent=
-   "Verify readings before relying on picks.";
+   "Verify chart readings before relying on picks.";
 
  }catch(error){
   if(token!==serial)return;
@@ -851,9 +919,9 @@ async function analyze(source,token){
  }
 }
 
-$("start").onclick=start;
-$("snap").onclick=snap;
-$("retake").onclick=start;
+$("start").onclick=startCamera;
+$("snap").onclick=captureNow;
+$("retake").onclick=startCamera;
 
 $("next").onclick=()=>{
  if(race>=9)return;
@@ -869,7 +937,7 @@ $("next").onclick=()=>{
  $("result").textContent=
   "Waiting for a verified scan.";
 
- start();
+ startCamera();
 };
 
 $("file").onchange=event=>{
@@ -890,7 +958,7 @@ $("file").onchange=event=>{
     img,0,0
    );
 
-   load(canvas);
+   loadImage(canvas);
   };
 
   img.onerror=()=>{
@@ -906,11 +974,11 @@ $("file").onchange=event=>{
 document.addEventListener(
  "visibilitychange",
  ()=>{
-  if(document.hidden)stop();
+  if(document.hidden)stopCamera();
  }
 );
 
-window.addEventListener("pagehide",stop);
+window.addEventListener("pagehide",stopCamera);
 
 show();
 
