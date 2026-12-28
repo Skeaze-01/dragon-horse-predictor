@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dragon Horse Predictor</title>
 <style>
-body{margin:0;padding:12px;background:#091827;color:white;font-family:Arial}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#091827;color:white;font-family:Arial,sans-serif}
 main{max-width:500px;margin:auto}
 h1{color:#65e9b0;font-size:23px}
 section{background:#172e45;padding:13px;border-radius:12px;margin:10px 0}
-button,label{display:inline-block;background:#078d68;color:white;border:0;border-radius:9px;padding:12px;margin:3px;font-weight:bold;font-size:15px}
+button,label{display:inline-block;background:#078d68;color:white;border:0;border-radius:9px;padding:12px;margin:3px;font-weight:bold;font-size:15px;cursor:pointer}
 label{background:#2563eb}
 input[type=file]{display:none}
 button:disabled{opacity:.4}
-img{width:100%;max-height:230px;object-fit:contain;display:none}
+img{width:100%;max-height:230px;object-fit:contain;display:none;margin-top:10px}
 #picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .pick{background:#245177;border-radius:9px;text-align:center;padding:10px 2px}
 .pick b{display:block;font-size:32px;color:#ffe17a}
+.pick small{font-size:12px}
 p{font-size:13px;color:#cad9e6;line-height:1.5}
 #status{color:#ffe17a}
 </style>
@@ -24,121 +26,235 @@ p{font-size:13px;color:#cad9e6;line-height:1.5}
 <body>
 <main>
 <h1>🐎 Dragon Horse Predictor</h1>
+
 <section>
 <button id="prev">← Previous</button>
 <strong id="race">Race 1/10</strong>
 <button id="next">Next →</button>
 </section>
+
 <section>
 <h3>📸 Scan Race Statistics</h3>
-<label>Take Photo / Choose Image
-<input id="camera" type="file" accept="image/*" capture="environment">
+<label>
+Take Photo / Choose Image
+<input id="camera" type="file" accept="image/*">
 </label>
 <img id="photo" alt="Race statistics">
-<button id="analyze">Analyze Photo</button>
-<p id="status">Choose a photo to begin.</p>
+<p id="status">Choose or capture a photo to begin.</p>
 </section>
+
 <section>
 <h3>🏆 Tap These Numbers in Order</h3>
 <div id="picks"></div>
 <p>Horse wins 40% | Jockey wins 35% | Trainer 25%</p>
 </section>
+
 <section>
 <h3>Scanner Results</h3>
 <p id="details">Waiting for photo.</p>
 <p>Experimental scanner. Horse-number labels are not read automatically. Verify all chart orders before relying on results.</p>
 </section>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
-let race=0,image=null;
+
+let race=0;
+let image=null;
 const saved=Array(10).fill(null);
+
 const charts=[
-{name:"Trainer",w:.25,order:[7,2,8,3,1,4,6,5,10,9],xs:[56,79,104,127,152,177,201,225,249,270],top:339,bottom:[506,504,502,500,498,496,494,492,490,488]},
-{name:"Horse",w:.40,order:[1,10,5,4,8,9,2,6,3,7],xs:[339,357,375,392,410,428,445,463,481,507],top:379,bottom:[488,486,485,484,483,482,481,480,479,477]},
-{name:"Jockey",w:.35,order:[10,4,8,7,1,9,2,5,3,6],xs:[557,573,590,606,623,640,657,674,691,710],top:325,bottom:[468,466,464,462,460,458,456,454,452,450]}
+{
+name:"Trainer",
+w:.25,
+order:[7,2,8,3,1,4,6,5,10,9],
+xs:[56,79,104,127,152,177,201,225,249,270],
+top:339,
+bottom:[506,504,502,500,498,496,494,492,490,488]
+},
+{
+name:"Horse",
+w:.40,
+order:[1,10,5,4,8,9,2,6,3,7],
+xs:[339,357,375,392,410,428,445,463,481,507],
+top:379,
+bottom:[488,486,485,484,483,482,481,480,479,477]
+},
+{
+name:"Jockey",
+w:.35,
+order:[10,4,8,7,1,9,2,5,3,6],
+xs:[557,573,590,606,623,640,657,674,691,710],
+top:325,
+bottom:[468,466,464,462,460,458,456,454,452,450]
+}
 ];
+
 function show(){
 $("race").textContent=`Race ${race+1}/10`;
 $("prev").disabled=race===0;
 $("next").disabled=race===9;
 $("picks").replaceChildren();
-if(saved[race])saved[race].forEach((n,i)=>{
+
+if(saved[race]){
+saved[race].forEach((n,i)=>{
 const d=document.createElement("div");
 d.className="pick";
+
 const s=document.createElement("small");
-s.textContent=["1st","2nd","3rd","4th","5th","6th","7th","8th"][i];
+s.textContent=[
+"1st","2nd","3rd","4th",
+"5th","6th","7th","8th"
+][i];
+
 const b=document.createElement("b");
 b.textContent=n;
+
 d.append(s,b);
 $("picks").append(d);
 });
 }
-$("prev").onclick=()=>{if(race>0){race--;show()}};
-$("next").onclick=()=>{if(race<9){race++;show()}};
+}
+
+$("prev").onclick=()=>{
+if(race>0){
+race--;
+show();
+}
+};
+
+$("next").onclick=()=>{
+if(race<9){
+race++;
+image=null;
+$("photo").style.display="none";
+$("status").textContent="Capture the next race.";
+$("details").textContent="Waiting for photo.";
+show();
+}
+};
+
 $("camera").onchange=e=>{
-const f=e.target.files[0];
-if(!f)return;
+const file=e.target.files[0];
+if(!file)return;
+
+$("status").textContent="Loading photo...";
+
 const reader=new FileReader();
+
 reader.onload=()=>{
 const img=new Image();
+
 img.onload=()=>{
 image=img;
 $("photo").src=reader.result;
 $("photo").style.display="block";
-$("status").textContent="Photo ready. Tap Analyze Photo.";
+$("status").textContent="Analyzing photo...";
+setTimeout(analyzePhoto,50);
 };
-img.onerror=()=>{$("status").textContent="Photo could not be read."};
+
+img.onerror=()=>{
+$("status").textContent="Photo could not be read.";
+};
+
 img.src=reader.result;
 };
-reader.readAsDataURL(f);
+
+reader.readAsDataURL(file);
 };
-$("analyze").onclick=()=>{
-if(!image){$("status").textContent="Choose a photo first.";return}
+
+function analyzePhoto(){
+if(!image){
+$("status").textContent="Choose a photo first.";
+return;
+}
+
 const canvas=document.createElement("canvas");
-canvas.width=768;canvas.height=1024;
+canvas.width=768;
+canvas.height=1024;
+
 const ctx=canvas.getContext("2d");
 ctx.drawImage(image,0,0,768,1024);
+
 const pix=ctx.getImageData(0,0,768,1024).data;
+
 function color(x,y){
 const k=(y*768+x)*4;
-const r=pix[k],g=pix[k+1],b=pix[k+2];
-const hi=Math.max(r,g,b),lo=Math.min(r,g,b);
-return hi>95&&hi-lo>35&&(r>g*1.15||g>r*1.16||(r>110&&g>95&&b<Math.min(r,g)*.85));
+const r=pix[k];
+const g=pix[k+1];
+const b=pix[k+2];
+
+const hi=Math.max(r,g,b);
+const lo=Math.min(r,g,b);
+
+return hi>95&&hi-lo>35&&
+(r>g*1.15||g>r*1.16||
+(r>110&&g>95&&b<Math.min(r,g)*.85));
 }
+
 const scores=Array(10).fill(0);
 let valid=0;
 const report=[];
+
 charts.forEach(c=>{
 const heights=[];
+
 c.xs.forEach((x,j)=>{
 let count=0;
+
 for(let y=c.top;y<c.bottom[j]-7;y++){
 let hits=0;
-for(let dx=-3;dx<=3;dx++)
-if(color(Math.max(0,Math.min(767,x+dx)),y))hits++;
+
+for(let dx=-3;dx<=3;dx++){
+const xx=Math.max(0,Math.min(767,x+dx));
+if(color(xx,y))hits++;
+}
+
 if(hits>=3)count++;
 }
+
 heights.push(count);
 });
+
 const max=Math.max(...heights);
+
 if(max>=14)valid++;
+
 heights.forEach((h,j)=>{
 scores[c.order[j]-1]+=c.w*(max?h/max:0);
 });
+
 report.push(c.name+": "+heights.join(", "));
 });
+
 if(valid<2){
-$("status").textContent="Charts not detected reliably. No picks generated.";
+saved[race]=null;
+show();
+$("status").textContent=
+"Charts not detected reliably. No picks generated.";
+$("details").textContent=report.join(" | ");
 return;
 }
-const ranked=scores.map((score,i)=>({n:i+1,score}));
-ranked.sort((a,b)=>b.score-a.score||a.n-b.n);
+
+const ranked=scores.map((score,i)=>({
+n:i+1,
+score
+}));
+
+ranked.sort((a,b)=>
+b.score-a.score||a.n-b.n
+);
+
 saved[race]=ranked.slice(0,8).map(x=>x.n);
+
 show();
-$("status").textContent="Experimental ranking complete. Verify chart labels.";
+
+$("status").textContent=
+"Experimental ranking complete. Verify chart labels.";
+
 $("details").textContent=report.join(" | ");
-};
+}
+
 show();
 </script>
 </body>
