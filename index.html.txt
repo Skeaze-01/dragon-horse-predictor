@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dragon Predictor</title>
+</head>
+<body>
+<h1>Horse Predictor Test</h1>
+</body>
+</html>
