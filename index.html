@@ -1,16 +1,16 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Predictor 5.1</title>
+<title>Dragon Predictor 5.2</title>
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;
  padding:10px;
  background:#091726;
- color:#fff;
+ color:white;
  font:15px -apple-system,Arial,sans-serif
 }
 main{max-width:560px;margin:auto}
@@ -21,33 +21,33 @@ h1{font-size:22px;color:#8af4be}
  padding:12px;
  margin:10px 0
 }
-button,label.file{
+.row{
+ display:flex;
+ gap:8px;
+ align-items:center;
+ margin:8px 0
+}
+.row>*{flex:1;min-width:0}
+button,.filebtn{
  display:inline-block;
  border:0;
  border-radius:10px;
- padding:12px;
+ padding:12px 6px;
  background:#087c63;
  color:white;
- font-weight:750;
  font-size:14px;
+ font-weight:bold;
  text-align:center;
  cursor:pointer
 }
 button:disabled{opacity:.4}
 .gold{background:#f4bc0b;color:#102035}
-.row{
- display:flex;
- align-items:center;
- gap:8px;
- margin:8px 0
-}
-.row>*{flex:1;min-width:0}
 input[type=file]{display:none}
 video,#still{
  width:100%;
- max-height:290px;
+ max-height:300px;
  object-fit:contain;
- background:#000;
+ background:black;
  border-radius:10px
 }
 #still{display:none}
@@ -65,17 +65,22 @@ video,#still{
  background:#225078;
  border-radius:10px;
  text-align:center;
- padding:9px 2px
+ padding:10px 2px
 }
 .pick b{
- font-size:36px;
  display:block;
+ font-size:36px;
  color:#ffe57c
 }
 .pick small{font-size:11px}
-#preview{display:none;width:100%}
+#preview{
+ display:none;
+ width:100%;
+ border-radius:9px
+}
 #diagnostics{
  white-space:pre-wrap;
+ overflow-wrap:anywhere;
  font-size:12px;
  color:#c9d6e4
 }
@@ -89,12 +94,12 @@ p{
 <body>
 <main>
 
-<h1>🐎 Dragon Predictor 5.1</h1>
+<h1>🐎 Dragon Predictor 5.2</h1>
 
 <section class="card">
 <div class="row">
-<b id="race">RACE 1 / 10</b>
-<button id="next">NEXT RACE →</button>
+<strong id="race">RACE 1 / 10</strong>
+<button id="next" type="button">NEXT RACE →</button>
 </div>
 </section>
 
@@ -102,20 +107,28 @@ p{
 
 <video id="video" autoplay muted playsinline></video>
 
-<img id="still" alt="Captured race statistics">
+<img id="still" alt="Captured statistics">
 
 <p id="status" aria-live="polite">
-Start camera or choose a test photo.
+Tap START CAMERA or choose a photograph.
 </p>
 
 <div class="row">
-<button id="start">START CAMERA</button>
-<button id="snap" class="gold">📸 CAPTURE NOW</button>
+<button id="start" type="button">
+START CAMERA
+</button>
+
+<button id="snap" class="gold" type="button">
+📸 CAPTURE NOW
+</button>
 </div>
 
 <div class="row">
-<button id="retake">↻ RETAKE</button>
-<label class="file">
+<button id="retake" type="button">
+↻ RETAKE
+</button>
+
+<label class="filebtn">
 CHOOSE PHOTO
 <input id="file" type="file" accept="image/*">
 </label>
@@ -130,15 +143,15 @@ CHOOSE PHOTO
 </section>
 
 <section class="card">
-<h3>Scanner verification</h3>
+<h3>🔍 Scanner Verification</h3>
 <canvas id="preview"></canvas>
 <div id="diagnostics">No image analyzed.</div>
 </section>
 
 <p>
-Experimental prototype. Unverified chart readings
-or labels will not generate picks.
-Rankings are not established winning probabilities.
+Experimental prototype. Rankings are not
+validated winning probabilities.
+Do not rely on unverified readings for betting.
 </p>
 
 </main>
@@ -147,242 +160,146 @@ Rankings are not established winning probabilities.
 
 <script>
 (()=>{
-'use strict';
+"use strict";
 
 const $=id=>document.getElementById(id);
-const W=600,H=800;
+
+const W=600;
+const H=800;
 
 let race=0;
 let stream=null;
 let timer=null;
-let last=null;
+let previous=null;
 let stable=0;
 let busy=false;
 let worker=null;
 let serial=0;
 
 const saved=Array(10).fill(null);
-const video=$('video');
+const video=$("video");
 
-function say(t){
- $('status').textContent=t;
+function status(text){
+ $("status").textContent=text;
 }
 
 function show(){
- $('race').textContent=`RACE ${race+1} / 10`;
- $('next').disabled=race===9;
- $('picks').replaceChildren();
+ $("race").textContent=`RACE ${race+1} / 10`;
+ $("next").disabled=race===9;
+ $("picks").replaceChildren();
 
- (saved[race]||[]).forEach((n,i)=>{
-  const d=document.createElement('div');
-  d.className='pick';
+ if(!saved[race])return;
 
-  const small=document.createElement('small');
-  small.textContent=[
-   '1st','2nd','3rd','4th',
-   '5th','6th','7th','8th'
+ saved[race].forEach((n,i)=>{
+  const tile=document.createElement("div");
+  tile.className="pick";
+
+  const label=document.createElement("small");
+  label.textContent=[
+   "1st","2nd","3rd","4th",
+   "5th","6th","7th","8th"
   ][i];
 
-  const big=document.createElement('b');
-  big.textContent=n;
+  const number=document.createElement("b");
+  number.textContent=n;
 
-  d.append(small,big);
-  $('picks').append(d);
+  tile.append(label,number);
+  $("picks").append(tile);
  });
 }
 
-function stop(){
- if(timer)clearInterval(timer);
- timer=null;
+function stopCamera(){
+ if(timer){
+  clearInterval(timer);
+  timer=null;
+ }
 
  if(stream){
   stream.getTracks().forEach(t=>t.stop());
+  stream=null;
  }
 
- stream=null;
  video.srcObject=null;
 }
 
-async function start(){
- stop();
- serial++;
- busy=false;
- last=null;
- stable=0;
-
- $('still').style.display='none';
- video.style.display='block';
-
- try{
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{
-    facingMode:{ideal:'environment'},
-    width:{ideal:1280}
-   },
-   audio:false
-  });
-
-  video.srcObject=stream;
-  await video.play();
-
-  say('Align the three charts. Auto-capture is watching.');
-
-  timer=setInterval(check,300);
-
- }catch(e){
-  say('Camera unavailable. Choose Photo or check permissions.');
- }
-}
-
-const qc=document.createElement('canvas');
-qc.width=240;
-qc.height=180;
-
-const q=qc.getContext('2d',{
- willReadFrequently:true
-});
-
-function check(){
- if(busy||!stream||video.readyState<2)return;
-
- q.drawImage(video,0,0,240,180);
-
- const f=q.getImageData(0,0,240,180).data;
-
- let sharp=0,motion=0,n=0;
-
- for(let y=35;y<150;y+=6){
-  for(let x=20;x<218;x+=6){
-   let k=(y*240+x)*4;
-
-   sharp+=Math.abs(f[k]-f[k+8]);
-
-   if(last){
-    motion+=Math.abs(f[k]-last[k]);
-   }
-
-   n++;
-  }
- }
-
- sharp/=n;
- motion=last?motion/n:999;
- last=f;
-
- if(sharp>12&&motion<7){
-  stable++;
- }else{
-  stable=0;
- }
-
- say(stable?
-  'Hold steady...':
-  'Align charts and hold steady...'
- );
-
- if(stable>=4)snap();
-}
-
-function snap(){
- if(busy||video.readyState<2)return;
-
- const c=document.createElement('canvas');
- c.width=video.videoWidth;
- c.height=video.videoHeight;
-
- c.getContext('2d').drawImage(video,0,0);
-
- load(c);
-}
-
-function load(c){
- stop();
- busy=true;
-
- const token=++serial;
-
- $('still').src=c.toDataURL('image/jpeg',.88);
- $('still').style.display='block';
- video.style.display='none';
-
- saved[race]=null;
- show();
-
- say('Reading chart boxes and labels...');
-
- setTimeout(()=>analyze(c,token),30);
-}
-
 function hsv(r,g,b){
- let max=Math.max(r,g,b);
- let min=Math.min(r,g,b);
- let d=max-min;
- let h=0;
+ const max=Math.max(r,g,b);
+ const min=Math.min(r,g,b);
+ const difference=max-min;
 
- if(d){
+ let hue=0;
+
+ if(difference){
   if(max===r){
-   h=((g-b)/d+6)%6;
+   hue=((g-b)/difference+6)%6;
   }else if(max===g){
-   h=(b-r)/d+2;
+   hue=(b-r)/difference+2;
   }else{
-   h=(r-g)/d+4;
+   hue=(r-g)/difference+4;
   }
 
-  h*=30;
+  hue*=30;
  }
 
- return [h,d/(max||1)*255,max];
+ return [
+  hue,
+  difference/(max||1)*255,
+  max
+ ];
 }
 
-function morphology(src,w,h,rad,dilate){
- let tmp=new Uint8Array(src.length);
- let out=new Uint8Array(src.length);
+function morphology(src,w,h,radius,dilate){
+ const temp=new Uint8Array(src.length);
+ const output=new Uint8Array(src.length);
 
  for(let y=0;y<h;y++){
   for(let x=0;x<w;x++){
-   let v=dilate?0:1;
+   let value=dilate?0:1;
 
-   for(let dx=-rad;dx<=rad;dx++){
-    let xx=Math.max(0,Math.min(w-1,x+dx));
+   for(let dx=-radius;dx<=radius;dx++){
+    const xx=Math.max(0,Math.min(w-1,x+dx));
 
-    if(dilate)v|=src[y*w+xx];
-    else v&=src[y*w+xx];
+    if(dilate)value|=src[y*w+xx];
+    else value&=src[y*w+xx];
    }
 
-   tmp[y*w+x]=v;
+   temp[y*w+x]=value;
   }
  }
 
  for(let y=0;y<h;y++){
   for(let x=0;x<w;x++){
-   let v=dilate?0:1;
+   let value=dilate?0:1;
 
-   for(let dy=-rad;dy<=rad;dy++){
-    let yy=Math.max(0,Math.min(h-1,y+dy));
+   for(let dy=-radius;dy<=radius;dy++){
+    const yy=Math.max(0,Math.min(h-1,y+dy));
 
-    if(dilate)v|=tmp[yy*w+x];
-    else v&=tmp[yy*w+x];
+    if(dilate)value|=temp[yy*w+x];
+    else value&=temp[yy*w+x];
    }
 
-   out[y*w+x]=v;
+   output[y*w+x]=value;
   }
  }
 
- return out;
+ return output;
 }
 
 function findBoxes(data){
  const mask=new Uint8Array(W*H);
 
  for(let p=0;p<mask.length;p++){
-  let k=p*4;
+  const k=p*4;
 
-  let [h,s,v]=hsv(
-   data[k],data[k+1],data[k+2]
+  const [h,s,v]=hsv(
+   data[k],
+   data[k+1],
+   data[k+2]
   );
 
   mask[p]=(
-   h>=35&&h<=95&&s>=80&&v>=45
+   h>=35&&h<=95&&
+   s>=80&&v>=45
   )?1:0;
  }
 
@@ -398,28 +315,33 @@ function findBoxes(data){
  for(let seed=0;seed<mask.length;seed++){
   if(closed[seed]||seen[seed])continue;
 
-  let head=0,tail=1;
+  let head=0;
+  let tail=1;
+
   queue[0]=seed;
   seen[seed]=1;
 
   let x0=W,y0=H,x1=0,y1=0;
-  let touch=false;
+  let touchesEdge=false;
 
   while(head<tail){
-   let p=queue[head++];
-   let x=p%W;
-   let y=(p/W)|0;
+   const p=queue[head++];
+   const x=p%W;
+   const y=(p/W)|0;
 
    x0=Math.min(x0,x);
    x1=Math.max(x1,x);
    y0=Math.min(y0,y);
    y1=Math.max(y1,y);
 
-   if(x===0||y===0||x===W-1||y===H-1){
-    touch=true;
+   if(
+    x===0||y===0||
+    x===W-1||y===H-1
+   ){
+    touchesEdge=true;
    }
 
-   for(let z of [p-1,p+1,p-W,p+W]){
+   for(const z of [p-1,p+1,p-W,p+W]){
     if(z<0||z>=mask.length)continue;
 
     if(
@@ -434,17 +356,18 @@ function findBoxes(data){
    }
   }
 
-  let w=x1-x0+1;
-  let h=y1-y0+1;
+  const width=x1-x0+1;
+  const height=y1-y0+1;
 
   if(
-   !touch&&
-   w>100&&w<260&&
-   h>85&&h<270&&
-   tail>w*h*.65
+   !touchesEdge&&
+   width>100&&width<260&&
+   height>85&&height<270&&
+   tail>width*height*.65
   ){
    boxes.push({
-    x:x0,y:y0,w,h,area:tail
+    x:x0,y:y0,
+    w:width,h:height
    });
   }
  }
@@ -453,40 +376,78 @@ function findBoxes(data){
 
  if(boxes.length!==3)return null;
 
- let yy=boxes.map(b=>b.y);
+ const positions=boxes.map(b=>b.y);
 
- if(Math.max(...yy)-Math.min(...yy)>70){
+ if(
+  Math.max(...positions)-
+  Math.min(...positions)>70
+ ){
   return null;
  }
 
  return boxes;
 }
 
-function blocks(data,b){
- let counts=[];
+function normalizeImage(source){
+ const canvas=document.createElement("canvas");
+ canvas.width=W;
+ canvas.height=H;
 
- for(let i=0;i<8;i++){
-  let cx=Math.round(
-   b.x+6+i*b.w/12
+ const ctx=canvas.getContext("2d",{
+  willReadFrequently:true
+ });
+
+ // Preserve the photograph's proportions.
+ const scale=Math.min(
+  W/source.width,
+  H/source.height
+ );
+
+ const width=source.width*scale;
+ const height=source.height*scale;
+
+ const x=(W-width)/2;
+ const y=(H-height)/2;
+
+ ctx.fillStyle="#000";
+ ctx.fillRect(0,0,W,H);
+
+ ctx.drawImage(
+  source,x,y,width,height
+ );
+
+ return canvas;
+}
+
+function blocks(data,box){
+ const counts=[];
+
+ for(let horse=0;horse<8;horse++){
+  const center=Math.round(
+   box.x+6+horse*box.w/12
   );
 
-  let active=[];
+  const active=[];
 
-  let lo=Math.max(0,b.y+20);
-  let hi=Math.min(H-1,b.y+b.h+25);
+  const top=Math.max(0,box.y+20);
+  const bottom=Math.min(
+   H-1,box.y+box.h+25
+  );
 
-  for(let y=lo;y<hi;y++){
+  for(let y=top;y<bottom;y++){
    let hits=0;
 
    for(let dx=-4;dx<=4;dx+=2){
-    let x=Math.max(
-     0,Math.min(W-1,cx+dx)
+    const x=Math.max(
+     0,Math.min(W-1,center+dx)
     );
 
-    let k=(y*W+x)*4;
+    const k=(y*W+x)*4;
 
-    let [h,s,v]=hsv(
-     data[k],data[k+1],data[k+2]
+    const [h,s,v]=hsv(
+     data[k],
+     data[k+1],
+     data[k+2]
     );
 
     if(
@@ -500,14 +461,15 @@ function blocks(data,b){
    active.push(hits>=2);
   }
 
-  let runs=0,n=0;
+  let runs=0;
+  let length=0;
 
-  for(let a of [...active,false]){
-   if(a){
-    n++;
+  for(const value of [...active,false]){
+   if(value){
+    length++;
    }else{
-    if(n>=3)runs++;
-    n=0;
+    if(length>=3)runs++;
+    length=0;
    }
   }
 
@@ -517,152 +479,308 @@ function blocks(data,b){
  return counts;
 }
 
-async function labels(c,boxes){
- if(typeof Tesseract==='undefined'){
-  throw Error(
-   'OCR library unavailable. Check internet access.'
-  );
+async function recognizeLabels(canvas,boxes){
+ if(typeof Tesseract==="undefined"){
+  throw Error("OCR library unavailable.");
  }
 
  if(!worker){
-  worker=await Tesseract.createWorker('eng');
+  worker=await Tesseract.createWorker("eng");
  }
 
- let out=[];
+ const categories=[];
 
- for(let b of boxes){
-  const crop=document.createElement('canvas');
-
-  crop.width=Math.round(b.w*3);
+ for(const box of boxes){
+  const crop=document.createElement("canvas");
+  crop.width=Math.round(box.w*3);
   crop.height=240;
 
-  let x=b.x/W*c.width;
-  let y=(b.y+b.h+17)/H*c.height;
-  let w=b.w/W*c.width;
-  let h=70/H*c.height;
+  const x=box.x/W*canvas.width;
+  const y=(box.y+box.h+17)/H*canvas.height;
+  const width=box.w/W*canvas.width;
+  const height=70/H*canvas.height;
 
-  crop.getContext('2d').drawImage(
-   c,x,y,w,h,
+  crop.getContext("2d").drawImage(
+   canvas,
+   x,y,width,height,
    0,0,crop.width,crop.height
   );
 
-  let text=(
-   await worker.recognize(crop)
-  ).data.text.toLowerCase();
+  const result=await worker.recognize(crop);
 
-  let subject=
-   /jockey/.test(text)?'jockey':
-   /trainer/.test(text)?'trainer':
-   /horse/.test(text)?'horse':null;
+  const text=result.data.text.toLowerCase();
 
-  let stat=
-   /earn/.test(text)?'earnings':
-   /first|1st/.test(text)?'first':
-   /second|2nd/.test(text)?'second':
-   /third|3rd/.test(text)?'third':null;
+  const subject=
+   /jockey/.test(text)?"jockey":
+   /trainer/.test(text)?"trainer":
+   /horse/.test(text)?"horse":null;
 
-  out.push({
+  const statistic=
+   /earn/.test(text)?"earnings":
+   /first|1st/.test(text)?"first":
+   /second|2nd/.test(text)?"second":
+   /third|3rd/.test(text)?"third":null;
+
+  categories.push({
    subject,
-   stat,
-   text:text.trim().replace(/\s+/g,' ')
+   statistic,
+   text:text.trim()
   });
  }
 
- return out;
+ return categories;
 }
 
-async function analyze(c,token){
- try{
-  const work=document.createElement('canvas');
-  work.width=W;
-  work.height=H;
+const qualityCanvas=document.createElement("canvas");
+qualityCanvas.width=240;
+qualityCanvas.height=180;
 
-  const ctx=work.getContext('2d',{
+const qualityContext=qualityCanvas.getContext(
+ "2d",{willReadFrequently:true}
+);
+
+async function startCamera(){
+ stopCamera();
+
+ serial++;
+ busy=false;
+ previous=null;
+ stable=0;
+
+ $("still").style.display="none";
+ video.style.display="block";
+
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:{ideal:"environment"},
+    width:{ideal:1280}
+   },
+   audio:false
+  });
+
+  video.srcObject=stream;
+  await video.play();
+
+  status("Point camera at all three charts.");
+
+  timer=setInterval(checkFrame,350);
+
+ }catch(error){
+  status("Camera unavailable. Choose Photo.");
+ }
+}
+
+function checkFrame(){
+ if(busy||!stream||video.readyState<2)return;
+
+ qualityContext.drawImage(
+  video,0,0,240,180
+ );
+
+ const frame=qualityContext.getImageData(
+  0,0,240,180
+ ).data;
+
+ let sharpness=0;
+ let movement=0;
+ let count=0;
+
+ for(let y=35;y<150;y+=6){
+  for(let x=20;x<218;x+=6){
+   const k=(y*240+x)*4;
+
+   sharpness+=Math.abs(
+    frame[k]-frame[k+8]
+   );
+
+   if(previous){
+    movement+=Math.abs(
+     frame[k]-previous[k]
+    );
+   }
+
+   count++;
+  }
+ }
+
+ sharpness/=count;
+ movement=previous?movement/count:999;
+ previous=frame;
+
+ if(sharpness>12&&movement<7){
+  stable++;
+ }else{
+  stable=0;
+ }
+
+ if(stable<4){
+  status("Align charts and hold steady...");
+  return;
+ }
+
+ // Check for charts before automatic capture.
+ const test=document.createElement("canvas");
+ test.width=W;
+ test.height=H;
+
+ const context=test.getContext("2d",{
+  willReadFrequently:true
+ });
+
+ context.drawImage(video,0,0,W,H);
+
+ const pixels=context.getImageData(
+  0,0,W,H
+ ).data;
+
+ if(findBoxes(pixels)){
+  captureNow();
+ }else{
+  stable=0;
+  status("Hold all three charts in view...");
+ }
+}
+
+function captureNow(){
+ if(busy||video.readyState<2)return;
+
+ const canvas=document.createElement("canvas");
+ canvas.width=video.videoWidth;
+ canvas.height=video.videoHeight;
+
+ canvas.getContext("2d").drawImage(
+  video,0,0
+ );
+
+ loadImage(canvas);
+}
+
+function loadImage(canvas){
+ stopCamera();
+
+ busy=true;
+
+ const token=++serial;
+
+ $("still").src=canvas.toDataURL(
+  "image/jpeg",.88
+ );
+
+ $("still").style.display="block";
+ video.style.display="none";
+
+ saved[race]=null;
+ show();
+
+ status("Analyzing photograph...");
+
+ setTimeout(()=>{
+  analyze(canvas,token);
+ },30);
+}
+
+async function analyze(source,token){
+ try{
+  const canvas=normalizeImage(source);
+
+  const ctx=canvas.getContext("2d",{
    willReadFrequently:true
   });
 
-  ctx.drawImage(c,0,0,W,H);
+  const data=ctx.getImageData(
+   0,0,W,H
+  ).data;
 
-  const d=ctx.getImageData(0,0,W,H).data;
-  const boxes=findBoxes(d);
+  const boxes=findBoxes(data);
 
   if(token!==serial)return;
 
   if(!boxes){
    throw Error(
-    'Could not locate exactly three green chart frames.'
+    "Could not locate all three chart frames."
    );
   }
 
-  const counts=boxes.map(b=>blocks(d,b));
+  const counts=boxes.map(
+   box=>blocks(data,box)
+  );
 
-  const preview=$('preview');
+  const preview=$("preview");
   preview.width=W;
   preview.height=H;
 
-  const pc=preview.getContext('2d');
-  pc.drawImage(work,0,0);
+  const pc=preview.getContext("2d");
+  pc.drawImage(canvas,0,0);
 
-  pc.strokeStyle='#4ade80';
+  pc.strokeStyle="#4ade80";
   pc.lineWidth=3;
 
-  for(let b of boxes){
-   pc.strokeRect(b.x,b.y,b.w,b.h);
+  for(const box of boxes){
+   pc.strokeRect(
+    box.x,box.y,box.w,box.h
+   );
 
-   pc.strokeStyle='#fde047';
+   pc.strokeStyle="#fde047";
 
    for(let i=0;i<8;i++){
-    let x=b.x+6+i*b.w/12;
+    const x=box.x+6+i*box.w/12;
 
     pc.beginPath();
-    pc.moveTo(x,b.y+15);
-    pc.lineTo(x,b.y+b.h+25);
+    pc.moveTo(x,box.y+15);
+    pc.lineTo(x,box.y+box.h+25);
     pc.stroke();
    }
 
-   pc.strokeStyle='#4ade80';
+   pc.strokeStyle="#4ade80";
   }
 
-  preview.style.display='block';
+  preview.style.display="block";
 
-  $('diagnostics').textContent=counts.map(
-   (a,i)=>
-    ['LEFT','MIDDLE','RIGHT'][i]+
-    ': '+a.join(', ')
-  ).join('\n');
+  $("diagnostics").textContent=counts.map(
+   (row,i)=>
+    ["LEFT","MIDDLE","RIGHT"][i]+
+    ": "+row.join(", ")
+  ).join("\n");
 
-  say('Charts found. Reading category labels...');
+  status("Reading chart labels...");
 
-  const cats=await labels(c,boxes);
+  const categories=await recognizeLabels(
+   canvas,boxes
+  );
 
   if(token!==serial)return;
 
-  $('diagnostics').textContent+='\n'+
-   cats.map(
-    (a,i)=>
-     ['LEFT','MIDDLE','RIGHT'][i]+
-     ' label: '+(a.text||'unreadable')
-   ).join('\n');
+  $("diagnostics").textContent+="\n"+
+   categories.map(
+    (c,i)=>
+     ["LEFT","MIDDLE","RIGHT"][i]+
+     " label: "+c.text
+   ).join("\n");
 
-  if(cats.some(a=>!a.subject||!a.stat)){
+  if(categories.some(
+   c=>!c.subject||!c.statistic
+  )){
    throw Error(
-    'One or more chart labels could not be verified.'
+    "One or more chart labels could not be verified."
    );
   }
 
-  if(counts.some(row=>row.every(n=>n===0))){
+  if(counts.some(
+   row=>row.every(n=>n===0)
+  )){
    throw Error(
-    'A chart has no detected blocks.'
+    "One chart has no detected blocks."
    );
   }
 
-  const subject={
+  const subjectWeights={
    horse:1,
    jockey:.85,
    trainer:.7
   };
 
-  const stat={
+  const statisticWeights={
    earnings:.5,
    first:1,
    second:.65,
@@ -672,54 +790,59 @@ async function analyze(c,token){
   const scores=Array(8).fill(0);
   let total=0;
 
-  cats.forEach((cat,i)=>{
-   let w=
-    subject[cat.subject]*
-    stat[cat.stat];
+  categories.forEach((category,i)=>{
+   const weight=
+    subjectWeights[category.subject]*
+    statisticWeights[category.statistic];
 
-   let m=Math.max(...counts[i]);
-   total+=w;
+   total+=weight;
+
+   const maximum=Math.max(...counts[i]);
 
    counts[i].forEach((n,j)=>{
-    scores[j]+=w*(m?n/m:0);
+    scores[j]+=weight*
+     (maximum?n/maximum:0);
    });
   });
 
-  saved[race]=scores.map((s,i)=>({
-   n:i+1,
-   s:s/total
+  saved[race]=scores.map((score,i)=>({
+   horse:i+1,
+   score:score/total
   }))
-  .sort((a,b)=>b.s-a.s||a.n-b.n)
-  .map(v=>v.n);
+  .sort((a,b)=>
+   b.score-a.score||
+   a.horse-b.horse
+  )
+  .map(item=>item.horse);
 
   show();
 
-  say('Experimental picks ready.');
+  status("Experimental picks ready.");
 
-  $('result').textContent=
-   'Verify readings before relying on picks.';
+  $("result").textContent=
+   "Verify chart readings before relying on picks.";
 
- }catch(e){
+ }catch(error){
   if(token!==serial)return;
 
   saved[race]=null;
   show();
 
-  say('Scan incomplete: '+e.message);
+  status("Scan incomplete: "+error.message);
 
-  $('result').textContent=
-   'No picks generated.';
+  $("result").textContent=
+   "No picks generated.";
 
  }finally{
   if(token===serial)busy=false;
  }
 }
 
-$('start').onclick=start;
-$('snap').onclick=snap;
-$('retake').onclick=start;
+$("start").onclick=startCamera;
+$("snap").onclick=captureNow;
+$("retake").onclick=startCamera;
 
-$('next').onclick=()=>{
+$("next").onclick=()=>{
  if(race>=9)return;
 
  race++;
@@ -727,51 +850,59 @@ $('next').onclick=()=>{
 
  show();
 
- $('diagnostics').textContent=
-  'No scan for this race.';
+ $("diagnostics").textContent=
+  "No scan for this race.";
 
- $('result').textContent=
-  'Waiting for a verified scan.';
+ $("result").textContent=
+  "Waiting for a verified scan.";
 
- start();
+ startCamera();
 };
 
-$('file').onchange=e=>{
- const f=e.target.files[0];
- if(!f)return;
+$("file").onchange=event=>{
+ const file=event.target.files[0];
+ if(!file)return;
 
  const reader=new FileReader();
 
  reader.onload=()=>{
-  const im=new Image();
+  const img=new Image();
 
-  im.onload=()=>{
-   const c=document.createElement('canvas');
+  img.onload=()=>{
+   const canvas=document.createElement("canvas");
+   canvas.width=img.naturalWidth;
+   canvas.height=img.naturalHeight;
 
-   c.width=im.naturalWidth;
-   c.height=im.naturalHeight;
+   canvas.getContext("2d").drawImage(
+    img,0,0
+   );
 
-   c.getContext('2d').drawImage(im,0,0);
-
-   load(c);
+   loadImage(canvas);
   };
 
-  im.src=reader.result;
+  img.onerror=()=>{
+   status("Unable to read photograph.");
+  };
+
+  img.src=reader.result;
  };
 
- reader.readAsDataURL(f);
+ reader.readAsDataURL(file);
 };
 
 document.addEventListener(
- 'visibilitychange',
+ "visibilitychange",
  ()=>{
-  if(document.hidden)stop();
+  if(document.hidden)stopCamera();
  }
 );
 
-window.addEventListener('pagehide',stop);
+window.addEventListener(
+ "pagehide",stopCamera
+);
 
 show();
+
 })();
 </script>
 </body>
