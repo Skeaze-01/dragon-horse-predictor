@@ -3,45 +3,71 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Horse Predictor</title>
+<title>Dragon Horse Predictor 3.0</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;
- padding:12px;
- background:#091827;
- color:white;
+ margin:0;padding:10px;
+ background:#081525;color:white;
  font-family:-apple-system,Arial,sans-serif
 }
 main{max-width:520px;margin:auto}
-h1{color:#65e9b0;font-size:23px}
-section{
- background:#172e45;
- padding:13px;
- border-radius:12px;
+h1{font-size:22px;color:#7ff0bd;margin:8px 0}
+.panel{
+ background:#182c44;
+ border-radius:14px;
+ padding:12px;
  margin:10px 0
 }
-button,.camera{
- display:inline-block;
- background:#078d68;
- color:white;
- border:0;
- border-radius:9px;
- padding:12px;
- margin:3px;
- font-weight:bold;
- font-size:15px;
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+button,.filebutton{
+ background:#087d60;color:white;
+ border:0;border-radius:10px;
+ padding:13px 8px;
+ font-size:15px;font-weight:bold;
+ text-align:center;
  cursor:pointer
 }
-.camera{background:#2563eb}
-input[type=file]{display:none}
 button:disabled{opacity:.4}
-#photo{
- width:100%;
- max-height:260px;
- object-fit:contain;
- display:none;
- margin-top:10px
+.blue{background:#2563eb}
+.gray{background:#475569}
+.yellow{background:#eab308;color:#172033}
+input[type=file]{display:none}
+#cameraBox{
+ position:relative;
+ background:#000;
+ border-radius:12px;
+ overflow:hidden;
+ aspect-ratio:4/3
+}
+video,#still{
+ width:100%;height:100%;
+ object-fit:cover;
+ position:absolute;inset:0
+}
+#still{display:none}
+#guide{
+ position:absolute;
+ left:4%;right:4%;
+ top:24%;bottom:20%;
+ border:3px dashed #4ade80;
+ border-radius:12px;
+ pointer-events:none
+}
+#guide span{
+ position:absolute;bottom:5px;
+ left:0;right:0;
+ text-align:center;
+ font-size:12px;
+ background:#0009;
+ padding:5px
+}
+#status{
+ color:#fde68a;
+ font-weight:bold;
+ min-height:24px;
+ margin:10px 0
 }
 #picks{
  display:grid;
@@ -50,93 +76,133 @@ button:disabled{opacity:.4}
 }
 .pick{
  background:#245177;
- border-radius:9px;
- text-align:center;
- padding:10px 2px
+ border-radius:10px;
+ padding:9px 2px;
+ text-align:center
 }
+.pick small{font-size:11px}
 .pick b{
  display:block;
- font-size:35px;
- color:#ffe17a
+ font-size:34px;
+ color:#fde68a
 }
-.pick small{font-size:12px}
-p{
- font-size:13px;
- color:#cad9e6;
- line-height:1.5
+small,p{
+ color:#cbd5e1;
+ line-height:1.4
 }
-#status{color:#ffe17a}
-#details{white-space:pre-line}
+#diagnostics{
+ white-space:pre-wrap;
+ font-size:12px;
+ color:#cbd5e1
+}
 </style>
 </head>
-
 <body>
 <main>
 
-<h1>🐎 Dragon Horse Predictor</h1>
+<h1>🐎 Dragon Predictor 3.0</h1>
 
-<section>
-<button id="prev">← Previous</button>
-<strong id="race">Race 1/10</strong>
-<button id="next">Next →</button>
-</section>
+<div class="panel">
+ <div class="row">
+  <strong id="raceLabel">RACE 1 / 10</strong>
+  <button id="next" type="button">NEXT RACE →</button>
+ </div>
+</div>
 
-<section>
-<h3>📸 Scan Race Statistics</h3>
+<div class="panel">
+ <div id="cameraBox">
+  <video id="video" autoplay muted playsinline></video>
+  <img id="still" alt="Captured statistics">
+  <div id="guide">
+   <span>ALIGN ALL 3 CHARTS HERE</span>
+  </div>
+ </div>
 
-<label class="camera">
-Take Photo / Choose Image
-<input id="camera" type="file" accept="image/*">
-</label>
+ <p id="status" aria-live="polite">
+  Tap Start Camera to begin.
+ </p>
 
-<img id="photo" alt="Race statistics">
+ <div class="row">
+  <button id="start" class="blue" type="button">
+   START CAMERA
+  </button>
+  <button id="capture" class="yellow" type="button">
+   📸 CAPTURE NOW
+  </button>
+ </div>
 
-<p id="status">
-Choose or capture a photo to begin.
+ <div class="row" style="margin-top:8px">
+  <button id="retake" class="gray" type="button">
+   ↻ RETAKE
+  </button>
+  <label class="filebutton">
+   CHOOSE PHOTO
+   <input id="file" type="file" accept="image/*">
+  </label>
+ </div>
+
+ <p>
+  Auto-capture is enabled. The app checks for a
+  sharp, steady image. Manual capture is always available.
+ </p>
+</div>
+
+<div class="panel">
+ <h3>🏆 TAP IN THIS ORDER</h3>
+ <div id="picks"></div>
+ <p id="resultMessage">
+  Waiting for a valid statistics scan.
+ </p>
+</div>
+
+<div class="panel">
+ <h3>📊 Scanner diagnostics</h3>
+ <div id="diagnostics">No image captured yet.</div>
+</div>
+
+<p style="font-size:12px">
+ Experimental prototype. Automatic image capture does not
+ guarantee accurate statistical recognition or race predictions.
 </p>
-</section>
-
-<section>
-<h3>🏆 Tap These Numbers in Order</h3>
-<div id="picks"></div>
-
-<p>
-Jockey 35% | Trainer 25% | Horse 40%
-</p>
-</section>
-
-<section>
-<h3>📊 Scanner Results</h3>
-<p id="details">Waiting for photo.</p>
-<p>
-Experimental chart analysis.
-Assumes horses 1–8 appear left to right.
-Check chart labels before trusting picks.
-</p>
-</section>
 
 </main>
 
 <script>
+"use strict";
+
 const $=id=>document.getElementById(id);
 
 let race=0;
-let image=null;
+let stream=null;
+let timer=null;
+let previousFrame=null;
+let stableFrames=0;
+let captured=false;
 
-const saved=Array(10).fill(null);
+const results=Array(10).fill(null);
 
-const weights=[0.35,0.25,0.40];
+const video=$("video");
+const still=$("still");
 
-function show(){
- $("race").textContent=`Race ${race+1}/10`;
+const canvas=document.createElement("canvas");
+canvas.width=320;
+canvas.height=240;
 
- $("prev").disabled=race===0;
+const ctx=canvas.getContext("2d",{
+ willReadFrequently:true
+});
+
+function status(text){
+ $("status").textContent=text;
+}
+
+function showRace(){
+ $("raceLabel").textContent=`RACE ${race+1} / 10`;
  $("next").disabled=race===9;
-
  $("picks").replaceChildren();
 
- if(saved[race]){
-  saved[race].forEach((n,i)=>{
+ if(results[race]){
+  results[race].forEach((n,i)=>{
    const tile=document.createElement("div");
    tile.className="pick";
 
@@ -155,30 +221,228 @@ function show(){
  }
 }
 
-$("prev").onclick=()=>{
- if(race>0){
-  race--;
-  show();
+function stopCamera(){
+ if(timer){
+  clearInterval(timer);
+  timer=null;
  }
-};
 
-$("next").onclick=()=>{
- if(race<9){
-  race++;
-  image=null;
-  $("photo").style.display="none";
-  $("camera").value="";
-  $("status").textContent="Capture the next race.";
-  $("details").textContent="Waiting for photo.";
-  show();
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+  stream=null;
  }
-};
 
-$("camera").onchange=e=>{
- const file=e.target.files[0];
+ video.srcObject=null;
+}
+
+async function startCamera(){
+ stopCamera();
+
+ if(!navigator.mediaDevices?.getUserMedia){
+  status("Live camera unavailable. Use Choose Photo.");
+  return;
+ }
+
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   audio:false,
+   video:{
+    facingMode:{ideal:"environment"},
+    width:{ideal:1280},
+    height:{ideal:720}
+   }
+  });
+
+  video.srcObject=stream;
+  await video.play();
+
+  captured=false;
+  stableFrames=0;
+  previousFrame=null;
+
+  still.style.display="none";
+  video.style.display="block";
+
+  status("🟡 Align all three charts and hold steady.");
+
+  timer=setInterval(checkFrame,250);
+
+ }catch(error){
+  status("Camera unavailable: "+error.name+
+   ". Check permissions or choose a photo.");
+ }
+}
+
+function getFrame(){
+ if(video.readyState<2)return null;
+
+ ctx.drawImage(video,0,0,320,240);
+
+ return ctx.getImageData(
+  0,0,320,240
+ );
+}
+
+function measureSharpness(frame){
+ const p=frame.data;
+ let total=0;
+ let count=0;
+
+ for(let y=45;y<205;y+=3){
+  for(let x=25;x<295;x+=3){
+   const i=(y*320+x)*4;
+   const j=(y*320+x+2)*4;
+
+   const a=(p[i]+p[i+1]+p[i+2])/3;
+   const b=(p[j]+p[j+1]+p[j+2])/3;
+
+   total+=Math.abs(a-b);
+   count++;
+  }
+ }
+
+ return total/Math.max(count,1);
+}
+
+function measureMovement(a,b){
+ if(!a||!b)return 999;
+
+ let difference=0;
+ let count=0;
+
+ for(let y=45;y<205;y+=8){
+  for(let x=25;x<295;x+=8){
+   const i=(y*320+x)*4;
+
+   difference+=Math.abs(
+    a.data[i]-b.data[i]
+   );
+
+   count++;
+  }
+ }
+
+ return difference/Math.max(count,1);
+}
+
+function checkFrame(){
+ if(captured||!stream)return;
+
+ const frame=getFrame();
+ if(!frame)return;
+
+ const sharpness=measureSharpness(frame);
+ const movement=measureMovement(
+  frame,previousFrame
+ );
+
+ previousFrame=frame;
+
+ // Experimental thresholds requiring calibration.
+ const sharpEnough=sharpness>9;
+ const steady=movement<7;
+
+ if(sharpEnough&&steady){
+  stableFrames++;
+  status("🟢 Image steady. Preparing capture...");
+ }else{
+  stableFrames=0;
+  status(
+   sharpEnough
+   ?"🟡 Hold steady..."
+   :"🟡 Move closer or improve focus..."
+  );
+ }
+
+ if(stableFrames>=4){
+  captureFrame();
+ }
+}
+
+function captureFrame(){
+ if(captured||video.readyState<2){
+  if(!captured)status("Camera not ready yet.");
+  return;
+ }
+
+ captured=true;
+
+ // Capture at the current video resolution.
+ const photoCanvas=document.createElement("canvas");
+ photoCanvas.width=video.videoWidth;
+ photoCanvas.height=video.videoHeight;
+
+ const pc=photoCanvas.getContext("2d");
+ pc.drawImage(video,0,0);
+
+ still.src=photoCanvas.toDataURL("image/jpeg",0.9);
+ still.style.display="block";
+ video.style.display="none";
+
+ stopCamera();
+
+ status("✅ Image captured. Checking statistics...");
+
+ analyzeImage(photoCanvas);
+}
+
+function analyzeImage(sourceCanvas){
+ /*
+  Camera capture and image-quality checks are implemented.
+
+  Statistical recognition is intentionally not fabricated.
+  The next development stage must:
+  1. Detect the three chart boundaries.
+  2. Count eight columns of colored blocks.
+  3. Read the changing chart labels.
+  4. Verify chart and label confidence.
+  5. Apply the experimental weights.
+ */
+
+ $("diagnostics").textContent=
+  "Image captured: "+
+  sourceCanvas.width+" × "+
+  sourceCanvas.height+
+  "\nCamera capture successful."+
+  "\nChart-label recognition: not implemented."+
+  "\nBlock counting: requires calibration.";
+
+ $("resultMessage").textContent=
+  "Image captured successfully. "+
+  "Predictions withheld until chart recognition is validated.";
+
+ status("📸 Capture complete. Scanner calibration needed.");
+}
+
+$("start").addEventListener("click",startCamera);
+
+$("capture").addEventListener("click",captureFrame);
+
+$("retake").addEventListener("click",()=>{
+ captured=false;
+ startCamera();
+});
+
+$("next").addEventListener("click",()=>{
+ if(race>=9)return;
+
+ race++;
+ captured=false;
+ stableFrames=0;
+
+ $("resultMessage").textContent=
+  "Waiting for a valid statistics scan.";
+
+ $("diagnostics").textContent=
+  "No image captured for this race.";
+
+ showRace();
+ startCamera();
+});
+
+$("file").addEventListener("change",event=>{
+ const file=event.target.files[0];
  if(!file)return;
-
- $("status").textContent="Loading photo...";
 
  const reader=new FileReader();
 
@@ -186,248 +450,36 @@ $("camera").onchange=e=>{
   const img=new Image();
 
   img.onload=()=>{
-   image=img;
-   $("photo").src=reader.result;
-   $("photo").style.display="block";
+   stopCamera();
+   captured=true;
 
-   $("status").textContent="Analyzing photo...";
+   still.src=reader.result;
+   still.style.display="block";
+   video.style.display="none";
 
-   setTimeout(analyzePhoto,50);
+   const c=document.createElement("canvas");
+   c.width=img.naturalWidth;
+   c.height=img.naturalHeight;
+
+   c.getContext("2d").drawImage(img,0,0);
+
+   analyzeImage(c);
   };
 
-  img.onerror=()=>{
-   $("status").textContent="Photo could not be read.";
-  };
-
+  img.onerror=()=>status("Unable to read photo.");
   img.src=reader.result;
  };
 
  reader.readAsDataURL(file);
-};
+});
 
-function analyzePhoto(){
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden)stopCamera();
+});
 
- if(!image)return;
+window.addEventListener("pagehide",stopCamera);
 
- const canvas=document.createElement("canvas");
-
- canvas.width=900;
- canvas.height=1200;
-
- const ctx=canvas.getContext("2d",{
-  willReadFrequently:true
- });
-
- ctx.drawImage(image,0,0,900,1200);
-
- const pixels=ctx.getImageData(
-  0,0,900,1200
- ).data;
-
- function rgb(x,y){
-  x=Math.max(0,Math.min(899,Math.round(x)));
-  y=Math.max(0,Math.min(1199,Math.round(y)));
-
-  const i=(y*900+x)*4;
-
-  return [
-   pixels[i],
-   pixels[i+1],
-   pixels[i+2]
-  ];
- }
-
- function isGreen(r,g,b){
-  return g>65 &&
-   g>r*1.35 &&
-   g>b*1.15;
- }
-
- function isBlock(r,g,b){
-  const high=Math.max(r,g,b);
-  const low=Math.min(r,g,b);
-
-  return high>85 &&
-   high-low>35 &&
-   (
-    r>g*1.25 ||
-    (r>100&&g>70&&b<g*.8) ||
-    (r>100&&b>70&&g<r*.8)
-   );
- }
-
- // Find strong vertical green chart borders.
- const greenColumns=[];
-
- for(let x=20;x<880;x+=2){
-  let count=0;
-
-  for(let y=200;y<1050;y+=4){
-   const [r,g,b]=rgb(x,y);
-   if(isGreen(r,g,b))count++;
-  }
-
-  if(count>12){
-   greenColumns.push(x);
-  }
- }
-
- function groupColumns(values){
-  const groups=[];
-
-  for(const x of values){
-   const last=groups[groups.length-1];
-
-   if(last && x-last[last.length-1]<=12){
-    last.push(x);
-   }else{
-    groups.push([x]);
-   }
-  }
-
-  return groups.map(g=>
-   g.reduce((a,b)=>a+b,0)/g.length
-  );
- }
-
- const borders=groupColumns(greenColumns);
-
- // Locate chart regions using green boundaries.
- let regions=[];
-
- for(let i=0;i<borders.length-1;i++){
-  const left=borders[i];
-  const right=borders[i+1];
-
-  if(right-left>100 && right-left<400){
-   regions.push({left,right});
-  }
- }
-
- // Reject unclear layouts instead of inventing picks.
- if(regions.length!==3){
-  saved[race]=null;
-  show();
-
-  $("status").textContent=
-   "Could not identify all three charts. No picks generated.";
-
-  $("details").textContent=
-   "Detected chart regions: "+regions.length;
-
-  return;
- }
-
- const scores=Array(8).fill(0);
- const report=[];
- let validCharts=0;
-
- regions.forEach((region,index)=>{
-
-  const left=region.left+8;
-  const right=region.right-8;
-
-  // Locate the chart's bottom green boundary.
-  let bottom=0;
-  let bestCount=0;
-
-  for(let y=300;y<1100;y+=2){
-   let count=0;
-
-   for(let x=left;x<right;x+=4){
-    const [r,g,b]=rgb(x,y);
-    if(isGreen(r,g,b))count++;
-   }
-
-   if(count>bestCount){
-    bestCount=count;
-    bottom=y;
-   }
-  }
-
-  if(bestCount<8)return;
-
-  const width=(right-left)/8;
-  const heights=[];
-
-  for(let horse=0;horse<8;horse++){
-
-   const center=left+(horse+.5)*width;
-
-   let coloredRows=0;
-
-   // Sample above the numbered horse labels.
-   for(let y=bottom-12;y>bottom-240;y-=3){
-
-    if(y<0)break;
-
-    let hits=0;
-
-    for(let dx=-5;dx<=5;dx+=2){
-     const [r,g,b]=rgb(center+dx,y);
-     if(isBlock(r,g,b))hits++;
-    }
-
-    if(hits>=2)coloredRows++;
-   }
-
-   heights.push(coloredRows);
-  }
-
-  const maximum=Math.max(...heights);
-
-  if(maximum>=8)validCharts++;
-
-  heights.forEach((height,horse)=>{
-   scores[horse]+=
-    weights[index]*
-    (maximum?height/maximum:0);
-  });
-
-  const names=[
-   "Jockey",
-   "Trainer",
-   "Horse"
-  ];
-
-  report.push(
-   names[index]+": "+heights.join(", ")
-  );
- });
-
- if(validCharts!==3){
-  saved[race]=null;
-  show();
-
-  $("status").textContent=
-   "Chart readings incomplete. No picks generated.";
-
-  $("details").textContent=report.join("\n");
-
-  return;
- }
-
- const ranked=scores.map((score,i)=>({
-  horse:i+1,
-  score
- }));
-
- ranked.sort((a,b)=>
-  b.score-a.score || a.horse-b.horse
- );
-
- saved[race]=ranked.map(x=>x.horse);
-
- show();
-
- $("status").textContent=
-  "Experimental ranking ready. Verify horse labels.";
-
- $("details").textContent=report.join("\n");
-}
-
-show();
+showRace();
 </script>
-
 </body>
 </html>
