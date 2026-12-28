@@ -1,132 +1,65 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Predictor 5.5</title>
+<title>Dragon Predictor 5.6</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- padding:10px;
- background:#091726;
- color:white;
- font:15px -apple-system,Arial,sans-serif
-}
+body{margin:0;padding:10px;background:#091726;color:#fff;font:15px -apple-system,Arial,sans-serif}
 main{max-width:560px;margin:auto}
 h1{font-size:22px;color:#8af4be}
-.card{
- background:#1b3048;
- border-radius:13px;
- padding:12px;
- margin:10px 0
-}
-.row{
- display:flex;
- align-items:center;
- gap:8px;
- margin:8px 0
-}
-.row>*{flex:1;min-width:0}
-button,.filebtn{
- display:inline-block;
- border:0;
- border-radius:10px;
- padding:12px 6px;
- background:#087c63;
- color:white;
- font-weight:bold;
- font-size:14px;
- text-align:center;
- cursor:pointer
-}
+.card{background:#1b3048;border-radius:13px;padding:12px;margin:10px 0}
+button,label.file{display:inline-block;border:0;border-radius:10px;padding:12px;background:#087c63;color:white;font-weight:750;font-size:14px;text-align:center;cursor:pointer}
 button:disabled{opacity:.4}
 .gold{background:#f4bc0b;color:#102035}
+.row{display:flex;align-items:center;gap:8px;margin:8px 0}
+.row>*{flex:1;min-width:0}
 input[type=file]{display:none}
-video,#still{
- width:100%;
- max-height:290px;
- object-fit:contain;
- background:#000;
- border-radius:10px
-}
+video,#still{width:100%;max-height:290px;object-fit:contain;background:#000;border-radius:10px}
 #still{display:none}
-#status{
- color:#fde68a;
- font-weight:bold;
- min-height:24px
-}
-#picks{
- display:grid;
- grid-template-columns:repeat(4,1fr);
- gap:7px
-}
-.pick{
- background:#225078;
- border-radius:10px;
- text-align:center;
- padding:9px 2px
-}
-.pick b{
- display:block;
- font-size:36px;
- color:#ffe57c
-}
+#status{color:#fde68a;font-weight:bold;min-height:24px}
+#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.pick{background:#225078;border-radius:10px;text-align:center;padding:9px 2px}
+.pick b{font-size:36px;display:block;color:#ffe57c}
 .pick small{font-size:11px}
 #preview{display:none;width:100%}
-#diagnostics{
- white-space:pre-wrap;
- overflow-wrap:anywhere;
- font-size:12px;
- color:#c9d6e4
-}
-p{
- font-size:13px;
- color:#c7d6e5;
- line-height:1.4
-}
+#diagnostics{white-space:pre-wrap;font-size:12px;color:#c9d6e4}
+p{font-size:13px;color:#c7d6e5;line-height:1.4}
 </style>
 </head>
 <body>
 <main>
 
-<h1>🐎 Dragon Predictor 5.5</h1>
+<h1>🐎 Dragon Predictor 5.6</h1>
 
 <section class="card">
 <div class="row">
-<strong id="race">RACE 1 / 10</strong>
+<b id="race">RACE 1 / 10</b>
 <button id="next" type="button">NEXT RACE →</button>
 </div>
 </section>
 
 <section class="card">
-
 <video id="video" autoplay muted playsinline></video>
 <img id="still" alt="Captured race statistics">
 
 <p id="status" aria-live="polite">
-Start camera or choose a photograph.
+Start camera or choose a test photo.
 </p>
 
 <div class="row">
-<button id="start" type="button">
-START CAMERA
-</button>
-<button id="snap" class="gold" type="button">
-📸 CAPTURE NOW
-</button>
+<button id="start" type="button">START CAMERA</button>
+<button id="snap" class="gold" type="button">📸 CAPTURE NOW</button>
 </div>
 
 <div class="row">
-<button id="retake" type="button">
-↻ RETAKE
-</button>
-<label class="filebtn">
+<button id="retake" type="button">↻ RETAKE</button>
+<label class="file">
 CHOOSE PHOTO
 <input id="file" type="file" accept="image/*">
 </label>
 </div>
-
 </section>
 
 <section class="card">
@@ -136,14 +69,15 @@ CHOOSE PHOTO
 </section>
 
 <section class="card">
-<h3>🔍 Scanner Verification</h3>
+<h3>Scanner Verification</h3>
 <canvas id="preview"></canvas>
 <div id="diagnostics">No image analyzed.</div>
 </section>
 
 <p>
-Experimental prototype. Chart readings and predictions
-are not validated winning probabilities.
+Experimental prototype. Unverified chart readings or labels
+will not generate picks. Rankings are not established winning
+probabilities.
 </p>
 
 </main>
@@ -212,20 +146,21 @@ function warmOCR(){
  return workerPromise;
 }
 
-function stopCamera(){
+function stop(){
  if(timer)clearInterval(timer);
  timer=null;
 
  if(stream){
-  stream.getTracks().forEach(t=>t.stop());
+  stream.getTracks().forEach(track=>track.stop());
  }
+
  stream=null;
  video.srcObject=null;
 }
 
-async function startCamera(){
+async function start(){
  warmOCR()?.catch(()=>{});
- stopCamera();
+ stop();
 
  serial++;
  busy=false;
@@ -247,12 +182,12 @@ async function startCamera(){
   video.srcObject=stream;
   await video.play();
 
-  say("Align all three charts. Auto-capture is watching.");
+  say("Align the three charts. Auto-capture is watching.");
 
-  timer=setInterval(checkFrame,300);
+  timer=setInterval(check,300);
 
  }catch(error){
-  say("Camera unavailable. Choose Photo.");
+  say("Camera unavailable. Choose Photo or check permissions.");
  }
 }
 
@@ -264,7 +199,7 @@ const qualityContext=qualityCanvas.getContext(
  "2d",{willReadFrequently:true}
 );
 
-function checkFrame(){
+function check(){
  if(busy||!stream||video.readyState<2)return;
 
  qualityContext.drawImage(video,0,0,240,180);
@@ -284,6 +219,7 @@ function checkFrame(){
    if(last){
     motion+=Math.abs(frame[k]-last[k]);
    }
+
    count++;
   }
  }
@@ -298,34 +234,36 @@ function checkFrame(){
   stable=0;
  }
 
- if(stable<4){
-  say("Align charts and hold steady...");
-  return;
- }
+ say(stable?
+  "Hold steady...":
+  "Align charts and hold steady..."
+ );
 
- const test=document.createElement("canvas");
- test.width=W;
- test.height=H;
+ if(stable>=4){
+  const test=document.createElement("canvas");
+  test.width=W;
+  test.height=H;
 
- const ctx=test.getContext("2d",{
-  willReadFrequently:true
- });
+  const context=test.getContext("2d",{
+   willReadFrequently:true
+  });
 
- ctx.drawImage(video,0,0,W,H);
+  context.drawImage(video,0,0,W,H);
 
- const pixels=ctx.getImageData(
-  0,0,W,H
- ).data;
+  const pixels=context.getImageData(
+   0,0,W,H
+  ).data;
 
- if(findBoxes(pixels)){
-  captureNow();
- }else{
-  stable=0;
-  say("Hold all three charts in view...");
+  if(findBoxes(pixels)){
+   snap();
+  }else{
+   stable=0;
+   say("Hold all three charts in view...");
+  }
  }
 }
 
-function captureNow(){
+function snap(){
  if(busy||video.readyState<2)return;
 
  const canvas=document.createElement("canvas");
@@ -334,11 +272,11 @@ function captureNow(){
 
  canvas.getContext("2d").drawImage(video,0,0);
 
- loadImage(canvas);
+ load(canvas);
 }
 
-function loadImage(canvas){
- stopCamera();
+function load(canvas){
+ stop();
  busy=true;
 
  const token=++serial;
@@ -370,6 +308,7 @@ function hsv(r,g,b){
   }else{
    hue=(r-g)/difference+4;
   }
+
   hue*=30;
  }
 
@@ -390,9 +329,11 @@ function morphology(src,w,h,radius,dilate){
 
    for(let dx=-radius;dx<=radius;dx++){
     const xx=Math.max(0,Math.min(w-1,x+dx));
+
     if(dilate)value|=src[y*w+xx];
     else value&=src[y*w+xx];
    }
+
    temp[y*w+x]=value;
   }
  }
@@ -403,9 +344,11 @@ function morphology(src,w,h,radius,dilate){
 
    for(let dy=-radius;dy<=radius;dy++){
     const yy=Math.max(0,Math.min(h-1,y+dy));
+
     if(dilate)value|=temp[yy*w+x];
     else value&=temp[yy*w+x];
    }
+
    output[y*w+x]=value;
   }
  }
@@ -487,7 +430,8 @@ function findBoxes(data){
   ){
    boxes.push({
     x:x0,y:y0,
-    w:width,h:height
+    w:width,h:height,
+    area:tail
    });
   }
  }
@@ -565,18 +509,16 @@ function blocks(data,box){
  return counts;
 }
 
-/* Improved OCR recognition */
-
-function normalizeLabel(text){
+function norm(text){
  return text.toLowerCase()
-  .replace(/[^a-z0-9]/g,"")
   .replace(/0/g,"o")
   .replace(/1/g,"l")
-  .replace(/5/g,"s");
+  .replace(/5/g,"s")
+  .replace(/[^a-z]/g,"");
 }
 
-function editDistance(a,b){
- let previous=Array.from(
+function dist(a,b){
+ let row=Array.from(
   {length:b.length+1},(_,i)=>i
  );
 
@@ -586,148 +528,166 @@ function editDistance(a,b){
   for(let j=1;j<=b.length;j++){
    next[j]=Math.min(
     next[j-1]+1,
-    previous[j]+1,
-    previous[j-1]+
+    row[j]+1,
+    row[j-1]+
      (a[i-1]===b[j-1]?0:1)
    );
   }
 
-  previous=next;
+  row=next;
  }
 
- return previous[b.length];
+ return row[b.length];
 }
 
-function bestLabel(text,choices){
- const tokens=text.toLowerCase()
+function match(text,options){
+ const words=text.toLowerCase()
   .split(/[^a-z0-9]+/)
   .filter(Boolean);
 
- const variants=tokens.concat(
-  tokens.slice(0,-1).map(
-   (word,i)=>word+tokens[i+1]
+ const candidates=[
+  ...words,
+  ...words.slice(0,-1).map(
+   (word,i)=>word+words[i+1]
   )
- );
+ ];
 
- let best=null;
- let score=0;
+ let best={value:null,score:0};
 
- for(const name of choices){
-  const target=normalizeLabel(name);
+ for(const [name,aliases] of Object.entries(options)){
+  for(const alias of aliases){
+   const target=norm(alias);
 
-  for(const variant of variants){
-   const candidate=normalizeLabel(variant);
+   for(const token of candidates){
+    const candidate=norm(token);
+    if(candidate.length<3)continue;
 
-   if(!candidate)continue;
+    const score=1-
+     dist(candidate,target)/
+     Math.max(candidate.length,target.length);
 
-   const similarity=1-
-    editDistance(candidate,target)/
-    Math.max(candidate.length,target.length);
-
-   if(similarity>score){
-    score=similarity;
-    best=name;
+    if(score>best.score){
+     best={value:name,score};
+    }
    }
   }
  }
 
- return score>=.54?
-  {name:best,score}:null;
+ return best;
 }
 
-function parseLabel(text){
- const subject=bestLabel(text,[
-  "horse","jockey","trainer",
-  "tiumhen","tiumnen"
- ]);
+const subjects={
+ horse:["horse","horses"],
+ jockey:["jockey","jockly","jocky"],
+ trainer:["trainer","trainr","tiummen","tiumhen"]
+};
 
- const statistic=bestLabel(text,[
-  "earnings","first","second","third",
-  "1st","2nd","3rd","soomd","s00md"
- ]);
+const statistics={
+ earnings:["earnings","earning","eraringe"],
+ first:["first","1st"],
+ second:["second","2nd","soomd","s00md"],
+ third:["third","3rd"]
+};
 
- const mapping={
-  "1st":"first",
-  "2nd":"second",
-  "3rd":"third",
-  "soomd":"second",
-  "s00md":"second",
-  "tiumhen":"trainer",
-  "tiumnen":"trainer"
- };
+function parse(text){
+ const subject=match(text,subjects);
+ const statistic=match(text,statistics);
 
  return {
-  subject:subject?
-   (mapping[subject.name]||subject.name):null,
+  subject:subject.score>=.62?
+   subject.value:null,
 
-  statistic:statistic?
-   (mapping[statistic.name]||statistic.name):null,
+  stat:statistic.score>=.62?
+   statistic.value:null,
 
   confidence:Math.min(
-   subject?.score||0,
-   statistic?.score||0
+   subject.score,
+   statistic.score
   ),
 
   text:text.trim().replace(/\s+/g," ")
  };
 }
 
-async function recognizeLabels(canvas,boxes){
+async function labels(source,boxes){
  if(typeof Tesseract==="undefined"){
-  throw Error("OCR library unavailable.");
+  throw Error(
+   "OCR unavailable: check internet connection."
+  );
  }
 
  if(!worker){
   worker=await warmOCR();
  }
 
- const categories=[];
+ const output=[];
 
  for(const box of boxes){
-  const crop=document.createElement("canvas");
-  crop.width=Math.round(box.w*4);
-  crop.height=220;
+  let best={
+   confidence:0,
+   subject:null,
+   stat:null,
+   text:""
+  };
 
-  const x=box.x/W*canvas.width;
-  const y=(box.y+box.h+20)/H*canvas.height;
-  const width=box.w/W*canvas.width;
-  const height=55/H*canvas.height;
+  for(let variant=0;variant<2;variant++){
+   const crop=document.createElement("canvas");
 
-  const ctx=crop.getContext("2d");
+   crop.width=Math.round(box.w*5);
+   crop.height=240;
 
-  ctx.drawImage(
-   canvas,
-   x,y,width,height,
-   0,0,crop.width,crop.height
-  );
+   const x=box.x/W*source.width;
+   const y=(box.y+box.h+16)/H*source.height;
+   const width=box.w/W*source.width;
+   const height=62/H*source.height;
 
-  // Improve text contrast.
-  const image=ctx.getImageData(
-   0,0,crop.width,crop.height
-  );
+   const ctx=crop.getContext("2d");
 
-  for(let k=0;k<image.data.length;k+=4){
-   const r=image.data[k];
-   const g=image.data[k+1];
-   const b=image.data[k+2];
+   ctx.drawImage(
+    source,
+    x,y,width,height,
+    0,0,crop.width,crop.height
+   );
 
-   const bright=(r+g+b)/3>100;
-   const value=bright?255:0;
+   if(variant===1){
+    const image=ctx.getImageData(
+     0,0,crop.width,crop.height
+    );
 
-   image.data[k]=value;
-   image.data[k+1]=value;
-   image.data[k+2]=value;
+    for(let i=0;i<image.data.length;i+=4){
+     const r=image.data[i];
+     const g=image.data[i+1];
+     const b=image.data[i+2];
+
+     const value=Math.max(
+      0,Math.min(
+       255,
+       ((r+g+b)/3-85)*2.2+110
+      )
+     );
+
+     image.data[i]=value;
+     image.data[i+1]=value;
+     image.data[i+2]=value;
+    }
+
+    ctx.putImageData(image,0,0);
+   }
+
+   const result=await worker.recognize(crop);
+   const parsed=parse(result.data.text);
+
+   if(parsed.confidence>best.confidence){
+    best=parsed;
+   }
+
+   if(best.confidence>=.85)break;
   }
 
-  ctx.putImageData(image,0,0);
-
-  const result=await worker.recognize(crop);
-  const text=result.data.text.toLowerCase();
-
-  categories.push(parseLabel(text));
+  output.push(best);
  }
 
- return categories;
+ return output;
 }
 
 async function analyze(source,token){
@@ -749,7 +709,7 @@ async function analyze(source,token){
 
   if(!boxes){
    throw Error(
-    "Could not locate all three chart frames."
+    "Could not locate exactly three green chart frames."
    );
   }
 
@@ -787,6 +747,9 @@ async function analyze(source,token){
   preview.style.display="block";
 
   $("diagnostics").textContent=
+   boxes.map(box=>
+    `box ${box.x},${box.y},${box.w}x${box.h}`
+   ).join(" | ")+"\n"+
    counts.map((row,i)=>
     ["LEFT","MIDDLE","RIGHT"][i]+
     ": "+row.join(", ")
@@ -794,24 +757,22 @@ async function analyze(source,token){
 
   say("Charts found. Reading category labels...");
 
-  const categories=await recognizeLabels(
-   canvas,boxes
-  );
+  const categories=await labels(source,boxes);
 
   if(token!==serial)return;
 
   $("diagnostics").textContent+="\n"+
-   categories.map((c,i)=>
+   categories.map((category,i)=>
     ["LEFT","MIDDLE","RIGHT"][i]+
-    " label: "+c.text+
-    " => "+(c.subject||"?")+
-    "/"+(c.statistic||"?")
+    " label: "+(category.text||"unreadable")+
+    " => "+(category.subject||"?")+
+    "/"+(category.stat||"?")
    ).join("\n");
 
-  if(categories.some(c=>
-   !c.subject||
-   !c.statistic||
-   c.confidence<.54
+  if(categories.some(category=>
+   !category.subject||
+   !category.stat||
+   category.confidence<.62
   )){
    throw Error(
     "One or more chart labels could not be verified."
@@ -845,7 +806,7 @@ async function analyze(source,token){
   categories.forEach((category,i)=>{
    const weight=
     subjectWeights[category.subject]*
-    statisticWeights[category.statistic];
+    statisticWeights[category.stat];
 
    total+=weight;
 
@@ -872,7 +833,7 @@ async function analyze(source,token){
   say("Experimental picks ready.");
 
   $("result").textContent=
-   "Verify chart readings before relying on picks.";
+   "Verify readings before relying on picks.";
 
  }catch(error){
   if(token!==serial)return;
@@ -890,9 +851,9 @@ async function analyze(source,token){
  }
 }
 
-$("start").onclick=startCamera;
-$("snap").onclick=captureNow;
-$("retake").onclick=startCamera;
+$("start").onclick=start;
+$("snap").onclick=snap;
+$("retake").onclick=start;
 
 $("next").onclick=()=>{
  if(race>=9)return;
@@ -908,7 +869,7 @@ $("next").onclick=()=>{
  $("result").textContent=
   "Waiting for a verified scan.";
 
- startCamera();
+ start();
 };
 
 $("file").onchange=event=>{
@@ -929,7 +890,7 @@ $("file").onchange=event=>{
     img,0,0
    );
 
-   loadImage(canvas);
+   load(canvas);
   };
 
   img.onerror=()=>{
@@ -945,11 +906,11 @@ $("file").onchange=event=>{
 document.addEventListener(
  "visibilitychange",
  ()=>{
-  if(document.hidden)stopCamera();
+  if(document.hidden)stop();
  }
 );
 
-window.addEventListener("pagehide",stopCamera);
+window.addEventListener("pagehide",stop);
 
 show();
 
