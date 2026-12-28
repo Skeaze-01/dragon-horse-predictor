@@ -6,25 +6,73 @@
 <title>Dragon Horse Predictor</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:12px;background:#091827;color:white;font-family:Arial,sans-serif}
-main{max-width:500px;margin:auto}
+body{
+ margin:0;
+ padding:12px;
+ background:#091827;
+ color:white;
+ font-family:-apple-system,Arial,sans-serif
+}
+main{max-width:520px;margin:auto}
 h1{color:#65e9b0;font-size:23px}
-section{background:#172e45;padding:13px;border-radius:12px;margin:10px 0}
-button,label{display:inline-block;background:#078d68;color:white;border:0;border-radius:9px;padding:12px;margin:3px;font-weight:bold;font-size:15px;cursor:pointer}
-label{background:#2563eb}
+section{
+ background:#172e45;
+ padding:13px;
+ border-radius:12px;
+ margin:10px 0
+}
+button,.camera{
+ display:inline-block;
+ background:#078d68;
+ color:white;
+ border:0;
+ border-radius:9px;
+ padding:12px;
+ margin:3px;
+ font-weight:bold;
+ font-size:15px;
+ cursor:pointer
+}
+.camera{background:#2563eb}
 input[type=file]{display:none}
 button:disabled{opacity:.4}
-img{width:100%;max-height:230px;object-fit:contain;display:none;margin-top:10px}
-#picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.pick{background:#245177;border-radius:9px;text-align:center;padding:10px 2px}
-.pick b{display:block;font-size:32px;color:#ffe17a}
+#photo{
+ width:100%;
+ max-height:260px;
+ object-fit:contain;
+ display:none;
+ margin-top:10px
+}
+#picks{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:7px
+}
+.pick{
+ background:#245177;
+ border-radius:9px;
+ text-align:center;
+ padding:10px 2px
+}
+.pick b{
+ display:block;
+ font-size:35px;
+ color:#ffe17a
+}
 .pick small{font-size:12px}
-p{font-size:13px;color:#cad9e6;line-height:1.5}
+p{
+ font-size:13px;
+ color:#cad9e6;
+ line-height:1.5
+}
 #status{color:#ffe17a}
+#details{white-space:pre-line}
 </style>
 </head>
+
 <body>
 <main>
+
 <h1>🐎 Dragon Horse Predictor</h1>
 
 <section>
@@ -35,25 +83,38 @@ p{font-size:13px;color:#cad9e6;line-height:1.5}
 
 <section>
 <h3>📸 Scan Race Statistics</h3>
-<label>
+
+<label class="camera">
 Take Photo / Choose Image
 <input id="camera" type="file" accept="image/*">
 </label>
+
 <img id="photo" alt="Race statistics">
-<p id="status">Choose or capture a photo to begin.</p>
+
+<p id="status">
+Choose or capture a photo to begin.
+</p>
 </section>
 
 <section>
 <h3>🏆 Tap These Numbers in Order</h3>
 <div id="picks"></div>
-<p>Horse wins 40% | Jockey wins 35% | Trainer 25%</p>
+
+<p>
+Jockey 35% | Trainer 25% | Horse 40%
+</p>
 </section>
 
 <section>
-<h3>Scanner Results</h3>
+<h3>📊 Scanner Results</h3>
 <p id="details">Waiting for photo.</p>
-<p>Experimental scanner. Horse-number labels are not read automatically. Verify all chart orders before relying on results.</p>
+<p>
+Experimental chart analysis.
+Assumes horses 1–8 appear left to right.
+Check chart labels before trusting picks.
+</p>
 </section>
+
 </main>
 
 <script>
@@ -61,201 +122,312 @@ const $=id=>document.getElementById(id);
 
 let race=0;
 let image=null;
+
 const saved=Array(10).fill(null);
 
-const charts=[
-{
-name:"Trainer",
-w:.25,
-order:[7,2,8,3,1,4,6,5,10,9],
-xs:[56,79,104,127,152,177,201,225,249,270],
-top:339,
-bottom:[506,504,502,500,498,496,494,492,490,488]
-},
-{
-name:"Horse",
-w:.40,
-order:[1,10,5,4,8,9,2,6,3,7],
-xs:[339,357,375,392,410,428,445,463,481,507],
-top:379,
-bottom:[488,486,485,484,483,482,481,480,479,477]
-},
-{
-name:"Jockey",
-w:.35,
-order:[10,4,8,7,1,9,2,5,3,6],
-xs:[557,573,590,606,623,640,657,674,691,710],
-top:325,
-bottom:[468,466,464,462,460,458,456,454,452,450]
-}
-];
+const weights=[0.35,0.25,0.40];
 
 function show(){
-$("race").textContent=`Race ${race+1}/10`;
-$("prev").disabled=race===0;
-$("next").disabled=race===9;
-$("picks").replaceChildren();
+ $("race").textContent=`Race ${race+1}/10`;
 
-if(saved[race]){
-saved[race].forEach((n,i)=>{
-const d=document.createElement("div");
-d.className="pick";
+ $("prev").disabled=race===0;
+ $("next").disabled=race===9;
 
-const s=document.createElement("small");
-s.textContent=[
-"1st","2nd","3rd","4th",
-"5th","6th","7th","8th"
-][i];
+ $("picks").replaceChildren();
 
-const b=document.createElement("b");
-b.textContent=n;
+ if(saved[race]){
+  saved[race].forEach((n,i)=>{
+   const tile=document.createElement("div");
+   tile.className="pick";
 
-d.append(s,b);
-$("picks").append(d);
-});
-}
+   const label=document.createElement("small");
+   label.textContent=[
+    "1st","2nd","3rd","4th",
+    "5th","6th","7th","8th"
+   ][i];
+
+   const number=document.createElement("b");
+   number.textContent=n;
+
+   tile.append(label,number);
+   $("picks").append(tile);
+  });
+ }
 }
 
 $("prev").onclick=()=>{
-if(race>0){
-race--;
-show();
-}
+ if(race>0){
+  race--;
+  show();
+ }
 };
 
 $("next").onclick=()=>{
-if(race<9){
-race++;
-image=null;
-$("photo").style.display="none";
-$("status").textContent="Capture the next race.";
-$("details").textContent="Waiting for photo.";
-show();
-}
+ if(race<9){
+  race++;
+  image=null;
+  $("photo").style.display="none";
+  $("camera").value="";
+  $("status").textContent="Capture the next race.";
+  $("details").textContent="Waiting for photo.";
+  show();
+ }
 };
 
 $("camera").onchange=e=>{
-const file=e.target.files[0];
-if(!file)return;
+ const file=e.target.files[0];
+ if(!file)return;
 
-$("status").textContent="Loading photo...";
+ $("status").textContent="Loading photo...";
 
-const reader=new FileReader();
+ const reader=new FileReader();
 
-reader.onload=()=>{
-const img=new Image();
+ reader.onload=()=>{
+  const img=new Image();
 
-img.onload=()=>{
-image=img;
-$("photo").src=reader.result;
-$("photo").style.display="block";
-$("status").textContent="Analyzing photo...";
-setTimeout(analyzePhoto,50);
-};
+  img.onload=()=>{
+   image=img;
+   $("photo").src=reader.result;
+   $("photo").style.display="block";
 
-img.onerror=()=>{
-$("status").textContent="Photo could not be read.";
-};
+   $("status").textContent="Analyzing photo...";
 
-img.src=reader.result;
-};
+   setTimeout(analyzePhoto,50);
+  };
 
-reader.readAsDataURL(file);
+  img.onerror=()=>{
+   $("status").textContent="Photo could not be read.";
+  };
+
+  img.src=reader.result;
+ };
+
+ reader.readAsDataURL(file);
 };
 
 function analyzePhoto(){
-if(!image){
-$("status").textContent="Choose a photo first.";
-return;
-}
 
-const canvas=document.createElement("canvas");
-canvas.width=768;
-canvas.height=1024;
+ if(!image)return;
 
-const ctx=canvas.getContext("2d");
-ctx.drawImage(image,0,0,768,1024);
+ const canvas=document.createElement("canvas");
 
-const pix=ctx.getImageData(0,0,768,1024).data;
+ canvas.width=900;
+ canvas.height=1200;
 
-function color(x,y){
-const k=(y*768+x)*4;
-const r=pix[k];
-const g=pix[k+1];
-const b=pix[k+2];
+ const ctx=canvas.getContext("2d",{
+  willReadFrequently:true
+ });
 
-const hi=Math.max(r,g,b);
-const lo=Math.min(r,g,b);
+ ctx.drawImage(image,0,0,900,1200);
 
-return hi>95&&hi-lo>35&&
-(r>g*1.15||g>r*1.16||
-(r>110&&g>95&&b<Math.min(r,g)*.85));
-}
+ const pixels=ctx.getImageData(
+  0,0,900,1200
+ ).data;
 
-const scores=Array(10).fill(0);
-let valid=0;
-const report=[];
+ function rgb(x,y){
+  x=Math.max(0,Math.min(899,Math.round(x)));
+  y=Math.max(0,Math.min(1199,Math.round(y)));
 
-charts.forEach(c=>{
-const heights=[];
+  const i=(y*900+x)*4;
 
-c.xs.forEach((x,j)=>{
-let count=0;
+  return [
+   pixels[i],
+   pixels[i+1],
+   pixels[i+2]
+  ];
+ }
 
-for(let y=c.top;y<c.bottom[j]-7;y++){
-let hits=0;
+ function isGreen(r,g,b){
+  return g>65 &&
+   g>r*1.35 &&
+   g>b*1.15;
+ }
 
-for(let dx=-3;dx<=3;dx++){
-const xx=Math.max(0,Math.min(767,x+dx));
-if(color(xx,y))hits++;
-}
+ function isBlock(r,g,b){
+  const high=Math.max(r,g,b);
+  const low=Math.min(r,g,b);
 
-if(hits>=3)count++;
-}
+  return high>85 &&
+   high-low>35 &&
+   (
+    r>g*1.25 ||
+    (r>100&&g>70&&b<g*.8) ||
+    (r>100&&b>70&&g<r*.8)
+   );
+ }
 
-heights.push(count);
-});
+ // Find strong vertical green chart borders.
+ const greenColumns=[];
 
-const max=Math.max(...heights);
+ for(let x=20;x<880;x+=2){
+  let count=0;
 
-if(max>=14)valid++;
+  for(let y=200;y<1050;y+=4){
+   const [r,g,b]=rgb(x,y);
+   if(isGreen(r,g,b))count++;
+  }
 
-heights.forEach((h,j)=>{
-scores[c.order[j]-1]+=c.w*(max?h/max:0);
-});
+  if(count>12){
+   greenColumns.push(x);
+  }
+ }
 
-report.push(c.name+": "+heights.join(", "));
-});
+ function groupColumns(values){
+  const groups=[];
 
-if(valid<2){
-saved[race]=null;
-show();
-$("status").textContent=
-"Charts not detected reliably. No picks generated.";
-$("details").textContent=report.join(" | ");
-return;
-}
+  for(const x of values){
+   const last=groups[groups.length-1];
 
-const ranked=scores.map((score,i)=>({
-n:i+1,
-score
-}));
+   if(last && x-last[last.length-1]<=12){
+    last.push(x);
+   }else{
+    groups.push([x]);
+   }
+  }
 
-ranked.sort((a,b)=>
-b.score-a.score||a.n-b.n
-);
+  return groups.map(g=>
+   g.reduce((a,b)=>a+b,0)/g.length
+  );
+ }
 
-saved[race]=ranked.slice(0,8).map(x=>x.n);
+ const borders=groupColumns(greenColumns);
 
-show();
+ // Locate chart regions using green boundaries.
+ let regions=[];
 
-$("status").textContent=
-"Experimental ranking complete. Verify chart labels.";
+ for(let i=0;i<borders.length-1;i++){
+  const left=borders[i];
+  const right=borders[i+1];
 
-$("details").textContent=report.join(" | ");
+  if(right-left>100 && right-left<400){
+   regions.push({left,right});
+  }
+ }
+
+ // Reject unclear layouts instead of inventing picks.
+ if(regions.length!==3){
+  saved[race]=null;
+  show();
+
+  $("status").textContent=
+   "Could not identify all three charts. No picks generated.";
+
+  $("details").textContent=
+   "Detected chart regions: "+regions.length;
+
+  return;
+ }
+
+ const scores=Array(8).fill(0);
+ const report=[];
+ let validCharts=0;
+
+ regions.forEach((region,index)=>{
+
+  const left=region.left+8;
+  const right=region.right-8;
+
+  // Locate the chart's bottom green boundary.
+  let bottom=0;
+  let bestCount=0;
+
+  for(let y=300;y<1100;y+=2){
+   let count=0;
+
+   for(let x=left;x<right;x+=4){
+    const [r,g,b]=rgb(x,y);
+    if(isGreen(r,g,b))count++;
+   }
+
+   if(count>bestCount){
+    bestCount=count;
+    bottom=y;
+   }
+  }
+
+  if(bestCount<8)return;
+
+  const width=(right-left)/8;
+  const heights=[];
+
+  for(let horse=0;horse<8;horse++){
+
+   const center=left+(horse+.5)*width;
+
+   let coloredRows=0;
+
+   // Sample above the numbered horse labels.
+   for(let y=bottom-12;y>bottom-240;y-=3){
+
+    if(y<0)break;
+
+    let hits=0;
+
+    for(let dx=-5;dx<=5;dx+=2){
+     const [r,g,b]=rgb(center+dx,y);
+     if(isBlock(r,g,b))hits++;
+    }
+
+    if(hits>=2)coloredRows++;
+   }
+
+   heights.push(coloredRows);
+  }
+
+  const maximum=Math.max(...heights);
+
+  if(maximum>=8)validCharts++;
+
+  heights.forEach((height,horse)=>{
+   scores[horse]+=
+    weights[index]*
+    (maximum?height/maximum:0);
+  });
+
+  const names=[
+   "Jockey",
+   "Trainer",
+   "Horse"
+  ];
+
+  report.push(
+   names[index]+": "+heights.join(", ")
+  );
+ });
+
+ if(validCharts!==3){
+  saved[race]=null;
+  show();
+
+  $("status").textContent=
+   "Chart readings incomplete. No picks generated.";
+
+  $("details").textContent=report.join("\n");
+
+  return;
+ }
+
+ const ranked=scores.map((score,i)=>({
+  horse:i+1,
+  score
+ }));
+
+ ranked.sort((a,b)=>
+  b.score-a.score || a.horse-b.horse
+ );
+
+ saved[race]=ranked.map(x=>x.horse);
+
+ show();
+
+ $("status").textContent=
+  "Experimental ranking ready. Verify horse labels.";
+
+ $("details").textContent=report.join("\n");
 }
 
 show();
 </script>
+
 </body>
 </html>
