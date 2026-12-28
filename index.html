@@ -3,34 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Predictor 5.8</title>
+<title>Dragon Predictor 6.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:10px;background:#091726;color:#fff;font:15px -apple-system,Arial,sans-serif}
+body{margin:0;padding:12px;background:#091726;color:#fff;font-family:-apple-system,Arial,sans-serif}
 main{max-width:560px;margin:auto}
-h1{font-size:22px;color:#8af4be}
-.card{background:#1b3048;border-radius:13px;padding:12px;margin:10px 0}
-.row{display:flex;align-items:center;gap:8px;margin:8px 0}
+h1{font-size:23px;color:#8af4be}
+.card{background:#1b3048;border-radius:13px;padding:13px;margin:11px 0}
+.row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
-button,.filebtn{display:inline-block;border:0;border-radius:10px;padding:12px 6px;background:#087c63;color:white;font-weight:bold;font-size:14px;text-align:center;cursor:pointer}
-button:disabled{opacity:.4}
+button,.filebtn{display:inline-block;background:#087c63;color:white;border:0;border-radius:10px;padding:13px 7px;font-size:14px;font-weight:bold;text-align:center;cursor:pointer}
 .gold{background:#f4bc0b;color:#102035}
+button:disabled{opacity:.4}
 input[type=file]{display:none}
-video,#still{width:100%;max-height:290px;object-fit:contain;background:#000;border-radius:10px}
+video,#still{display:block;width:100%;max-height:310px;object-fit:contain;background:#000;border-radius:10px}
 #still{display:none}
-#status{color:#fde68a;font-weight:bold;min-height:24px}
+#status{color:#fde68a;font-weight:bold;line-height:1.5}
 #picks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.pick{background:#225078;border-radius:10px;text-align:center;padding:9px 2px}
-.pick b{font-size:36px;display:block;color:#ffe57c}
-.pick small{font-size:11px}
-#preview{display:none;width:100%}
-#diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:#c9d6e4}
-p{font-size:13px;color:#c7d6e5;line-height:1.4}
+.pick{background:#225078;border-radius:10px;text-align:center;padding:10px}
+.pick b{display:block;font-size:32px;color:#ffe57c}
+#preview{width:100%;display:none}
+#diagnostics{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6}
+p{font-size:13px;color:#c7d6e5}
 </style>
 </head>
 <body>
 <main>
-<h1>🐎 Dragon Predictor 5.8</h1>
+
+<h1>🐎 Dragon Predictor 6.0</h1>
 
 <section class="card">
 <div class="row">
@@ -41,15 +41,21 @@ p{font-size:13px;color:#c7d6e5;line-height:1.4}
 
 <section class="card">
 <video id="video" autoplay muted playsinline></video>
-<img id="still" alt="Captured race statistics">
-<p id="status" aria-live="polite">Start camera or choose a photograph.</p>
+<img id="still" alt="Captured racing statistics">
+
+<p id="status" aria-live="polite">
+Start the camera or choose a photograph.
+</p>
+
 <div class="row">
 <button id="start" type="button">START CAMERA</button>
-<button id="snap" class="gold" type="button">📸 CAPTURE NOW</button>
+<button id="capture" class="gold" type="button">📸 CAPTURE NOW</button>
 </div>
-<div class="row">
+
+<div class="row" style="margin-top:8px">
 <button id="retake" type="button">↻ RETAKE</button>
-<label class="filebtn">CHOOSE PHOTO
+<label class="filebtn">
+CHOOSE PHOTO
 <input id="file" type="file" accept="image/*">
 </label>
 </div>
@@ -67,409 +73,472 @@ p{font-size:13px;color:#c7d6e5;line-height:1.4}
 <div id="diagnostics">No image analyzed.</div>
 </section>
 
-<p>Experimental prototype. Rankings are not validated winning probabilities. Do not rely on unverified readings for real-money selections.</p>
+<p>
+Experimental recognition test. This version does not generate
+unverified horse predictions.
+</p>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js">\</script>
+
 <script>
 (()=>{
 "use strict";
 
 const $=id=>document.getElementById(id);
-const W=600,H=800,MAX_HORSES=12;
-let race=0,stream=null,timer=null,previous=null,stable=0,busy=false,worker=null,workerPromise=null,serial=0;
-const saved=Array(10).fill(null);
+
+let race=0;
+let stream=null;
+let timer=null;
+let previous=null;
+let stable=0;
+let busy=false;
+let workerPromise=null;
+let token=0;
+
 const video=$("video");
 
-function say(text){$("status").textContent=text}
-
-function show(){
- $("race").textContent=`RACE ${race+1} / 10`;
- $("next").disabled=race===9;
- $("picks").replaceChildren();
- (saved[race]||[]).forEach((n,i)=>{
-  const tile=document.createElement("div");
-  tile.className="pick";
-  const label=document.createElement("small");
-  label.textContent=["1st","2nd","3rd","4th","5th","6th","7th","8th"][i];
-  const number=document.createElement("b");
-  number.textContent=n;
-  tile.append(label,number);
-  $("picks").append(tile);
- });
+function status(text){
+ $("status").textContent=text;
 }
 
 function stopCamera(){
  if(timer)clearInterval(timer);
  timer=null;
- if(stream)stream.getTracks().forEach(track=>track.stop());
+
+ if(stream){
+  stream.getTracks().forEach(track=>track.stop());
+ }
+
  stream=null;
  video.srcObject=null;
 }
 
-async function warmOCR(){
- if(typeof Tesseract==="undefined")throw Error("OCR library unavailable.");
- if(!workerPromise){
-  workerPromise=Tesseract.createWorker("eng").then(w=>{
-   worker=w;return w;
-  }).catch(error=>{
-   workerPromise=null;throw error;
-  });
+async function getWorker(){
+ if(typeof Tesseract==="undefined"){
+  throw Error("OCR library could not load.");
  }
+
+ if(!workerPromise){
+  workerPromise=Tesseract.createWorker("eng")
+   .catch(error=>{
+    workerPromise=null;
+    throw error;
+   });
+ }
+
  return workerPromise;
 }
 
 async function startCamera(){
  stopCamera();
- serial++;busy=false;previous=null;stable=0;
+
+ const current=++token;
+ busy=false;
+ previous=null;
+ stable=0;
+
  $("still").style.display="none";
  video.style.display="block";
- warmOCR().catch(()=>{});
+
  try{
-  stream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:"environment"},width:{ideal:1280}},
+  const media=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:{ideal:"environment"},
+    width:{ideal:1280},
+    height:{ideal:720}
+   },
    audio:false
   });
+
+  if(current!==token){
+   media.getTracks().forEach(t=>t.stop());
+   return;
+  }
+
+  stream=media;
   video.srcObject=stream;
   await video.play();
-  say("Point at the charts and hold steady.");
+
+  status("Point at the charts and hold steady.");
+
   timer=setInterval(checkFrame,300);
+
  }catch(error){
-  say("Camera unavailable. Choose Photo.");
+  status("Camera unavailable. Try Choose Photo.");
  }
 }
 
 const qualityCanvas=document.createElement("canvas");
-qualityCanvas.width=240;qualityCanvas.height=180;
-const qualityContext=qualityCanvas.getContext("2d",{willReadFrequently:true});
+qualityCanvas.width=240;
+qualityCanvas.height=180;
+
+const qualityContext=qualityCanvas.getContext("2d",{
+ willReadFrequently:true
+});
 
 function checkFrame(){
  if(busy||!stream||video.readyState<2)return;
+
  qualityContext.drawImage(video,0,0,240,180);
- const frame=qualityContext.getImageData(0,0,240,180).data;
- let sharp=0,motion=0,count=0;
+
+ const frame=qualityContext.getImageData(
+  0,0,240,180
+ ).data;
+
+ let sharp=0;
+ let motion=0;
+ let samples=0;
+
  for(let y=35;y<150;y+=6){
   for(let x=20;x<218;x+=6){
    const k=(y*240+x)*4;
+
    sharp+=Math.abs(frame[k]-frame[k+8]);
-   if(previous)motion+=Math.abs(frame[k]-previous[k]);
-   count++;
+
+   if(previous){
+    motion+=Math.abs(frame[k]-previous[k]);
+   }
+
+   samples++;
   }
  }
- sharp/=count;
- motion=previous?motion/count:999;
+
+ sharp/=samples;
+ motion=previous?motion/samples:999;
  previous=frame;
- if(sharp>12&&motion<7)stable++;
- else stable=0;
- if(stable>=4)captureNow();
- else say("Align charts and hold steady...");
+
+ if(sharp>12&&motion<7){
+  stable++;
+ }else{
+  stable=0;
+ }
+
+ if(stable>=4){
+  captureNow();
+ }else{
+  status("Align charts and hold steady...");
+ }
 }
 
 function captureNow(){
  if(busy||video.readyState<2)return;
+
  const canvas=document.createElement("canvas");
  canvas.width=video.videoWidth;
  canvas.height=video.videoHeight;
+
  canvas.getContext("2d").drawImage(video,0,0);
+
  loadImage(canvas);
 }
 
 function loadImage(canvas){
- stopCamera();busy=true;
- const token=++serial;
- $("still").src=canvas.toDataURL("image/jpeg",.88);
+ stopCamera();
+
+ busy=true;
+ const current=++token;
+
+ $("still").src=canvas.toDataURL("image/jpeg",0.9);
  $("still").style.display="block";
  video.style.display="none";
- saved[race]=null;show();
- say("Detecting chart groups...");
- setTimeout(()=>analyze(canvas,token),30);
+
+ $("picks").replaceChildren();
+ $("result").textContent="Analyzing photograph...";
+ status("Finding chart labels and horse numbers...");
+
+ setTimeout(()=>analyze(canvas,current),30);
 }
 
 function hsv(r,g,b){
- const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+ const max=Math.max(r,g,b);
+ const min=Math.min(r,g,b);
+ const delta=max-min;
+
  let hue=0;
- if(d){
-  if(max===r)hue=((g-b)/d+6)%6;
-  else if(max===g)hue=(b-r)/d+2;
-  else hue=(r-g)/d+4;
+
+ if(delta){
+  if(max===r)hue=((g-b)/delta+6)%6;
+  else if(max===g)hue=(b-r)/delta+2;
+  else hue=(r-g)/delta+4;
+
   hue*=30;
  }
- return [hue,d/(max||1)*255,max];
+
+ return [hue,delta/(max||1)*255,max];
 }
 
-function colored(r,g,b){
+function isColored(r,g,b){
  const [h,s,v]=hsv(r,g,b);
- return s>85&&v>95&&(h<40||h>145||(h>=35&&h<=95));
+
+ return s>85&&v>95&&
+  (h<40||h>145||(h>=35&&h<=95));
 }
 
-function findBoxes(data){
- const strength=new Array(W).fill(0);
- for(let x=0;x<W;x++){
-  for(let y=Math.floor(H*.2);y<Math.floor(H*.8);y++){
-   const k=(y*W+x)*4;
-   if(colored(data[k],data[k+1],data[k+2]))strength[x]++;
+function findCandidateCharts(data,width,height){
+ const strength=new Float32Array(width);
+
+ for(let x=0;x<width;x++){
+  for(let y=Math.floor(height*.15);
+      y<Math.floor(height*.8);y++){
+
+   const k=(y*width+x)*4;
+
+   if(isColored(data[k],data[k+1],data[k+2])){
+    strength[x]++;
+   }
   }
  }
- const smooth=strength.map((_,x)=>{
-  let sum=0,n=0;
+
+ const smooth=new Float32Array(width);
+
+ for(let x=0;x<width;x++){
+  let sum=0;
+  let count=0;
+
   for(let dx=-5;dx<=5;dx++){
    const xx=x+dx;
-   if(xx>=0&&xx<W){sum+=strength[xx];n++}
+
+   if(xx>=0&&xx<width){
+    sum+=strength[xx];
+    count++;
+   }
   }
-  return sum/n;
- });
- const groups=[];let start=-1;
- for(let x=0;x<=W;x++){
-  const active=x<W&&smooth[x]>12;
-  if(active&&start<0)start=x;
-  if(!active&&start>=0){
-   if(x-start>=5)groups.push({left:start,right:x});
-   start=-1;
+
+  smooth[x]=sum/count;
+ }
+
+ const groups=[];
+ let begin=-1;
+
+ for(let x=0;x<=width;x++){
+  const active=x<width&&smooth[x]>12;
+
+  if(active&&begin<0)begin=x;
+
+  if(!active&&begin>=0){
+   if(x-begin>=5){
+    groups.push({left:begin,right:x});
+   }
+
+   begin=-1;
   }
  }
+
  const merged=[];
+
  for(const group of groups){
   const last=merged[merged.length-1];
-  if(last&&group.left-last.right<18)last.right=group.right;
-  else merged.push({...group});
+
+  if(last&&group.left-last.right<18){
+   last.right=group.right;
+  }else{
+   merged.push({...group});
+  }
  }
- const candidates=merged.filter(g=>{
-  const width=g.right-g.left;
-  return width>=70&&width<=W*.45;
+
+ return merged.filter(group=>{
+  const w=group.right-group.left;
+  return w>=70&&w<=width*.45;
  });
- if(candidates.length<3)return null;
- candidates.sort((a,b)=>a.left-b.left);
- const selected=[];
- for(const group of candidates){
-  if(!selected.length||group.left>=selected[selected.length-1].right)
-   selected.push(group);
-  if(selected.length===3)break;
- }
- if(selected.length!==3)return null;
- return selected.map(group=>({
-  x:group.left,y:Math.floor(H*.25),
-  w:group.right-group.left,h:Math.floor(H*.45)
- }));
 }
 
-function detectColumns(data,box){
- const strength=[];
- for(let x=box.x;x<box.x+box.w;x++){
-  let count=0;
-  for(let y=box.y;y<box.y+box.h;y++){
-   const k=(y*W+x)*4;
-   if(colored(data[k],data[k+1],data[k+2]))count++;
-  }
-  strength.push(count);
- }
- const peaks=[];
- for(let i=2;i<strength.length-2;i++){
-  if(strength[i]>5&&strength[i]>=strength[i-1]&&strength[i]>=strength[i+1])
-   peaks.push({x:box.x+i,value:strength[i]});
- }
- peaks.sort((a,b)=>b.value-a.value);
- const selected=[];
- for(const peak of peaks){
-  if(selected.every(p=>Math.abs(p.x-peak.x)>7))selected.push(peak);
-  if(selected.length===MAX_HORSES)break;
- }
- selected.sort((a,b)=>a.x-b.x);
- return selected.map(p=>p.x);
+function cropRegion(source,x,y,w,h){
+ const canvas=document.createElement("canvas");
+
+ canvas.width=Math.max(1,Math.round(w*3));
+ canvas.height=Math.max(1,Math.round(h*3));
+
+ canvas.getContext("2d").drawImage(
+  source,x,y,w,h,
+  0,0,canvas.width,canvas.height
+ );
+
+ return canvas;
 }
 
-function countBlocks(data,center,box){
- const active=[];
- for(let y=box.y;y<box.y+box.h;y++){
-  let hits=0;
-  for(let dx=-4;dx<=4;dx+=2){
-   const x=Math.max(0,Math.min(W-1,center+dx));
-   const k=(y*W+x)*4;
-   if(colored(data[k],data[k+1],data[k+2]))hits++;
-  }
-  active.push(hits>=2);
- }
- let blocks=0,length=0;
- for(const value of [...active,false]){
-  if(value)length++;
-  else{if(length>=3)blocks++;length=0}
- }
- return blocks;
+function parseCategory(text){
+ const value=text.toLowerCase()
+  .replace(/\s+/g," ");
+
+ const subject=
+  /jock|jockly/.test(value)?"jockey":
+  /train|tiumhen/.test(value)?"trainer":
+  /hors/.test(value)?"horse":null;
+
+ const statistic=
+  /earn|eraring/.test(value)?"earnings":
+  /first|1st|furst/.test(value)?"first":
+  /second|2nd|soomd/.test(value)?"second":
+  /third|3rd/.test(value)?"third":null;
+
+ return {subject,statistic};
 }
 
-function norm(text){
- return text.toLowerCase().replace(/0/g,"o").replace(/1/g,"l")
-  .replace(/5/g,"s").replace(/[^a-z]/g,"");
-}
-
-function distance(a,b){
- let row=Array.from({length:b.length+1},(_,i)=>i);
- for(let i=1;i<=a.length;i++){
-  const next=[i];
-  for(let j=1;j<=b.length;j++)
-   next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));
-  row=next;
- }
- return row[b.length];
-}
-
-const knownLabels=[
- ["jockey","earnings","jockey earnings"],
- ["horse","earnings","horse earnings"],
- ["trainer","earnings","trainer earnings"],
- ["jockey","first","jockey first places"],
- ["jockey","second","jockey second places"],
- ["jockey","third","jockey third places"],
- ["horse","first","horse first places"],
- ["horse","second","horse second places"],
- ["horse","third","horse third places"],
- ["trainer","first","trainer first places"],
- ["trainer","second","trainer second places"],
- ["trainer","third","trainer third places"]
-];
-
-function parseLabel(text){
- const words=text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
- const candidates=[];
- for(let i=0;i<words.length;i++)
-  for(let length=1;length<=4;length++)
-   if(i+length<=words.length)
-    candidates.push(norm(words.slice(i,i+length).join("")));
- let best=null,bestScore=0;
- for(const [subject,stat,label] of knownLabels){
-  const target=norm(label);
-  for(const candidate of candidates){
-   if(!candidate)continue;
-   const similarity=1-distance(candidate,target)/
-    Math.max(candidate.length,target.length);
-   if(similarity>bestScore){bestScore=similarity;best={subject,stat}}
-  }
- }
- return {
-  subject:bestScore>=.68?best.subject:null,
-  stat:bestScore>=.68?best.stat:null,
-  confidence:bestScore,text:text.trim()
- };
-}
-
-async function recognizeLabels(source,boxes){
- const ocr=await warmOCR();
- const output=[];
- for(const box of boxes){
-  const crop=document.createElement("canvas");
-  crop.width=Math.round(box.w*4);crop.height=200;
-  const x=box.x/W*source.width;
-  const y=(box.y+box.h)/H*source.height;
-  const width=box.w/W*source.width;
-  const height=65/H*source.height;
-  crop.getContext("2d").drawImage(
-   source,x,y,width,height,0,0,crop.width,crop.height
-  );
-  const result=await ocr.recognize(crop);
-  output.push(parseLabel(result.data.text));
- }
- return output;
-}
-
-async function analyze(source,token){
+async function analyze(source,current){
  try{
-  const canvas=document.createElement("canvas");
-  canvas.width=W;canvas.height=H;
-  const ctx=canvas.getContext("2d",{willReadFrequently:true});
-  ctx.drawImage(source,0,0,W,H);
-  const data=ctx.getImageData(0,0,W,H).data;
-  const boxes=findBoxes(data);
-  if(token!==serial)return;
-  if(!boxes)throw Error("Chart groups not detected.");
+  const worker=await getWorker();
 
-  const readings=[],centers=[];
-  for(const box of boxes){
-   const columns=detectColumns(data,box);
-   if(columns.length<8)throw Error("Insufficient horse columns detected.");
-   centers.push(columns);
-   readings.push(columns.map(x=>countBlocks(data,x,box)));
-  }
+  if(current!==token)return;
+
+  const canvas=document.createElement("canvas");
+  canvas.width=600;
+  canvas.height=800;
+
+  const ctx=canvas.getContext("2d",{
+   willReadFrequently:true
+  });
+
+  ctx.drawImage(source,0,0,600,800);
+
+  const data=ctx.getImageData(0,0,600,800).data;
+  const groups=findCandidateCharts(data,600,800);
 
   const preview=$("preview");
-  preview.width=W;preview.height=H;
+  preview.width=600;
+  preview.height=800;
+
   const pc=preview.getContext("2d");
   pc.drawImage(canvas,0,0);
-  pc.strokeStyle="#4ade80";pc.lineWidth=3;
-  boxes.forEach((box,i)=>{
-   pc.strokeRect(box.x,box.y,box.w,box.h);
-   pc.strokeStyle="#fde047";
-   centers[i].forEach(x=>{
-    pc.beginPath();pc.moveTo(x,box.y);
-    pc.lineTo(x,box.y+box.h);pc.stroke();
-   });
-   pc.strokeStyle="#4ade80";
-  });
+
+  pc.strokeStyle="#4ade80";
+  pc.lineWidth=3;
+
+  for(const group of groups){
+   pc.strokeRect(
+    group.left,180,
+    group.right-group.left,360
+   );
+  }
+
   preview.style.display="block";
 
-  $("diagnostics").textContent=readings.map((row,i)=>
-   ["LEFT","MIDDLE","RIGHT"][i]+": "+row.join(", ")
-  ).join("\n");
+  const report=[
+   "Candidate colored regions: "+groups.length
+  ];
 
-  say("Reading chart labels...");
-  const categories=await recognizeLabels(source,boxes);
-  if(token!==serial)return;
+  if(groups.length<3){
+   throw Error(
+    "Not enough chart regions identified."
+   );
+  }
 
-  $("diagnostics").textContent+="\n"+categories.map((c,i)=>
-   ["LEFT","MIDDLE","RIGHT"][i]+" label: "+c.text
-  ).join("\n");
+  const selected=groups.slice(0,3);
 
-  if(categories.some(c=>!c.subject||!c.stat))
-   throw Error("Chart labels not verified.");
+  for(let index=0;index<selected.length;index++){
+   const group=selected[index];
 
-  throw Error(
-   "Chart groups detected. Horse-number matching still requires validation."
-  );
+   const x=group.left/600*source.width;
+   const w=(group.right-group.left)/600*source.width;
+
+   // Examine the full vertical strip, including labels.
+   const strip=cropRegion(
+    source,x,source.height*.22,
+    w,source.height*.48
+   );
+
+   const recognition=await worker.recognize(strip);
+
+   if(current!==token)return;
+
+   const text=recognition.data.text||"";
+   const category=parseCategory(text);
+
+   report.push(
+    ["LEFT","MIDDLE","RIGHT"][index]+
+    " category: "+
+    (category.subject||"unknown")+"/"+
+    (category.statistic||"unknown")
+   );
+
+   report.push(
+    "OCR: "+text.trim().replace(/\s+/g," ").slice(0,140)
+   );
+
+   const numbers=text.match(
+    /\b(?:1[0-2]|[1-9])\b/g
+   )||[];
+
+   report.push(
+    "Possible horse numbers: "+numbers.join(", ")
+   );
+  }
+
+  $("diagnostics").textContent=report.join("\n");
+
+  status("Recognition test complete.");
+
+  $("result").textContent=
+   "Chart and number readings require verification. "+
+   "No predictions generated.";
 
  }catch(error){
-  if(token!==serial)return;
-  saved[race]=null;show();
-  say("Scan incomplete: "+error.message);
-  $("result").textContent="No picks generated.";
+  if(current!==token)return;
+
+  status("Scan incomplete: "+error.message);
+
+  $("result").textContent="No predictions generated.";
+
  }finally{
-  if(token===serial)busy=false;
+  if(current===token)busy=false;
  }
 }
 
-$("start").onclick=startCamera;
-$("snap").onclick=captureNow;
-$("retake").onclick=startCamera;
+$("start").addEventListener("click",startCamera);
+$("capture").addEventListener("click",captureNow);
+$("retake").addEventListener("click",startCamera);
 
-$("next").onclick=()=>{
+$("next").addEventListener("click",()=>{
  if(race>=9)return;
- race++;saved[race]=null;show();
+
+ race++;
+
+ $("race").textContent=`RACE ${race+1} / 10`;
+ $("next").disabled=race===9;
+
+ $("picks").replaceChildren();
  $("diagnostics").textContent="No scan for this race.";
  $("result").textContent="Waiting for a verified scan.";
- startCamera();
-};
 
-$("file").onchange=event=>{
+ startCamera();
+});
+
+$("file").addEventListener("change",event=>{
  const file=event.target.files[0];
  if(!file)return;
+
  const reader=new FileReader();
+
  reader.onload=()=>{
   const img=new Image();
+
   img.onload=()=>{
    const canvas=document.createElement("canvas");
    canvas.width=img.naturalWidth;
    canvas.height=img.naturalHeight;
+
    canvas.getContext("2d").drawImage(img,0,0);
+
    loadImage(canvas);
   };
-  img.onerror=()=>say("Unable to read photograph.");
+
+  img.onerror=()=>{
+   status("Unable to read photograph.");
+  };
+
   img.src=reader.result;
  };
+
  reader.readAsDataURL(file);
-};
+});
 
 document.addEventListener("visibilitychange",()=>{
  if(document.hidden)stopCamera();
 });
+
 window.addEventListener("pagehide",stopCamera);
-show();
+
 })();
 </script>
 </body>
