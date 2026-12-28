@@ -3,16 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dragon Horse Predictor 3.0</title>
+<title>Dragon Horse Predictor 3.1</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:10px;
- background:#081525;color:white;
+ margin:0;
+ padding:10px;
+ background:#081525;
+ color:white;
  font-family:-apple-system,Arial,sans-serif
 }
 main{max-width:520px;margin:auto}
-h1{font-size:22px;color:#7ff0bd;margin:8px 0}
+h1{font-size:22px;color:#7ff0bd}
 .panel{
  background:#182c44;
  border-radius:14px;
@@ -20,12 +22,15 @@ h1{font-size:22px;color:#7ff0bd;margin:8px 0}
  margin:10px 0
 }
 .row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}
+.row>*{flex:1;min-width:0}
 button,.filebutton{
- background:#087d60;color:white;
- border:0;border-radius:10px;
- padding:13px 8px;
- font-size:15px;font-weight:bold;
+ background:#087d60;
+ color:white;
+ border:0;
+ border-radius:10px;
+ padding:12px 8px;
+ font-size:14px;
+ font-weight:bold;
  text-align:center;
  cursor:pointer
 }
@@ -42,32 +47,28 @@ input[type=file]{display:none}
  aspect-ratio:4/3
 }
 video,#still{
- width:100%;height:100%;
- object-fit:cover;
- position:absolute;inset:0
+ width:100%;
+ height:100%;
+ object-fit:contain;
+ position:absolute;
+ inset:0
 }
 #still{display:none}
 #guide{
  position:absolute;
- left:4%;right:4%;
- top:24%;bottom:20%;
+ left:4%;
+ right:4%;
+ top:24%;
+ bottom:20%;
  border:3px dashed #4ade80;
  border-radius:12px;
  pointer-events:none
 }
-#guide span{
- position:absolute;bottom:5px;
- left:0;right:0;
- text-align:center;
- font-size:12px;
- background:#0009;
- padding:5px
-}
 #status{
  color:#fde68a;
  font-weight:bold;
- min-height:24px;
- margin:10px 0
+ margin:10px 0;
+ min-height:24px
 }
 #picks{
  display:grid;
@@ -86,21 +87,42 @@ video,#still{
  font-size:34px;
  color:#fde68a
 }
-small,p{
- color:#cbd5e1;
- line-height:1.4
+select{
+ width:100%;
+ padding:9px 3px;
+ border-radius:8px;
+ background:#294866;
+ color:white;
+ border:1px solid #63809b;
+ font-size:12px
 }
+.category{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px
+}
+.category label{font-size:12px}
+label{display:block}
+input[type=range]{width:100%;accent-color:#34d399}
+small,p{color:#cbd5e1;line-height:1.4}
 #diagnostics{
  white-space:pre-wrap;
  font-size:12px;
- color:#cbd5e1
+ color:#cbd5e1;
+ overflow-wrap:anywhere
+}
+#chartPreview{
+ width:100%;
+ border-radius:8px;
+ margin-top:8px;
+ display:none
 }
 </style>
 </head>
 <body>
 <main>
 
-<h1>🐎 Dragon Predictor 3.0</h1>
+<h1>🐎 Dragon Predictor 3.1</h1>
 
 <div class="panel">
  <div class="row">
@@ -113,9 +135,7 @@ small,p{
  <div id="cameraBox">
   <video id="video" autoplay muted playsinline></video>
   <img id="still" alt="Captured statistics">
-  <div id="guide">
-   <span>ALIGN ALL 3 CHARTS HERE</span>
-  </div>
+  <div id="guide"></div>
  </div>
 
  <p id="status" aria-live="polite">
@@ -140,11 +160,31 @@ small,p{
    <input id="file" type="file" accept="image/*">
   </label>
  </div>
+</div>
 
+<div class="panel">
+ <h3>📊 Chart Categories</h3>
  <p>
-  Auto-capture is enabled. The app checks for a
-  sharp, steady image. Manual capture is always available.
+  Select the statistic shown under each chart.
+  These selections are required for scoring.
  </p>
+
+ <div class="category">
+  <label>LEFT
+   <select id="leftCategory"></select>
+  </label>
+  <label>MIDDLE
+   <select id="middleCategory"></select>
+  </label>
+  <label>RIGHT
+   <select id="rightCategory"></select>
+  </label>
+ </div>
+
+ <button id="calculate" class="yellow"
+ type="button" style="margin-top:10px;width:100%">
+  CALCULATE PICKS
+ </button>
 </div>
 
 <div class="panel">
@@ -156,13 +196,48 @@ small,p{
 </div>
 
 <div class="panel">
- <h3>📊 Scanner diagnostics</h3>
+ <h3>🔧 Chart Alignment</h3>
+ <p>
+  Adjust only if the green chart boxes are
+  not correctly framed.
+ </p>
+
+ <label>Top
+  <input id="top" type="range"
+  min="20" max="60" value="37">
+ </label>
+
+ <label>Bottom
+  <input id="bottom" type="range"
+  min="40" max="85" value="60">
+ </label>
+
+ <label>Left
+  <input id="left" type="range"
+  min="0" max="20" value="4">
+ </label>
+
+ <label>Right
+  <input id="right" type="range"
+  min="80" max="100" value="98">
+ </label>
+
+ <canvas id="chartPreview"></canvas>
+
+ <button id="rescan" type="button">
+  RESCAN IMAGE
+ </button>
+</div>
+
+<div class="panel">
+ <h3>Scanner Diagnostics</h3>
  <div id="diagnostics">No image captured yet.</div>
 </div>
 
 <p style="font-size:12px">
- Experimental prototype. Automatic image capture does not
- guarantee accurate statistical recognition or race predictions.
+ Experimental statistical ranking only.
+ The scoring weights are not validated
+ winning probabilities.
 </p>
 
 </main>
@@ -178,18 +253,37 @@ let timer=null;
 let previousFrame=null;
 let stableFrames=0;
 let captured=false;
+let capturedCanvas=null;
 
 const results=Array(10).fill(null);
 
 const video=$("video");
 const still=$("still");
 
-const canvas=document.createElement("canvas");
-canvas.width=320;
-canvas.height=240;
+const categories=[
+ ["","Select statistic"],
+ ["jockey-earnings","Jockey earnings"],
+ ["jockey-first","Jockey 1st"],
+ ["jockey-second","Jockey 2nd"],
+ ["jockey-third","Jockey 3rd"],
+ ["trainer-earnings","Trainer earnings"],
+ ["trainer-first","Trainer 1st"],
+ ["trainer-second","Trainer 2nd"],
+ ["trainer-third","Trainer 3rd"],
+ ["horse-earnings","Horse earnings"],
+ ["horse-first","Horse 1st"],
+ ["horse-second","Horse 2nd"],
+ ["horse-third","Horse 3rd"]
+];
 
-const ctx=canvas.getContext("2d",{
- willReadFrequently:true
+["leftCategory","middleCategory","rightCategory"]
+.forEach(id=>{
+ categories.forEach(([value,text])=>{
+  const option=document.createElement("option");
+  option.value=value;
+  option.textContent=text;
+  $(id).append(option);
+ });
 });
 
 function status(text){
@@ -197,7 +291,9 @@ function status(text){
 }
 
 function showRace(){
- $("raceLabel").textContent=`RACE ${race+1} / 10`;
+ $("raceLabel").textContent=
+  `RACE ${race+1} / 10`;
+
  $("next").disabled=race===9;
  $("picks").replaceChildren();
 
@@ -228,7 +324,7 @@ function stopCamera(){
  }
 
  if(stream){
-  stream.getTracks().forEach(track=>track.stop());
+  stream.getTracks().forEach(t=>t.stop());
   stream=null;
  }
 
@@ -239,7 +335,7 @@ async function startCamera(){
  stopCamera();
 
  if(!navigator.mediaDevices?.getUserMedia){
-  status("Live camera unavailable. Use Choose Photo.");
+  status("Live camera unavailable. Choose Photo.");
   return;
  }
 
@@ -263,22 +359,29 @@ async function startCamera(){
   still.style.display="none";
   video.style.display="block";
 
-  status("🟡 Align all three charts and hold steady.");
+  status("🟡 Align all three charts.");
 
   timer=setInterval(checkFrame,250);
 
  }catch(error){
-  status("Camera unavailable: "+error.name+
-   ". Check permissions or choose a photo.");
+  status("Camera error: "+error.name);
  }
 }
+
+const qualityCanvas=document.createElement("canvas");
+qualityCanvas.width=320;
+qualityCanvas.height=240;
+
+const qualityCtx=qualityCanvas.getContext("2d",{
+ willReadFrequently:true
+});
 
 function getFrame(){
  if(video.readyState<2)return null;
 
- ctx.drawImage(video,0,0,320,240);
+ qualityCtx.drawImage(video,0,0,320,240);
 
- return ctx.getImageData(
+ return qualityCtx.getImageData(
   0,0,320,240
  );
 }
@@ -338,20 +441,15 @@ function checkFrame(){
 
  previousFrame=frame;
 
- // Experimental thresholds requiring calibration.
  const sharpEnough=sharpness>9;
  const steady=movement<7;
 
  if(sharpEnough&&steady){
   stableFrames++;
-  status("🟢 Image steady. Preparing capture...");
+  status("🟢 Hold steady...");
  }else{
   stableFrames=0;
-  status(
-   sharpEnough
-   ?"🟡 Hold steady..."
-   :"🟡 Move closer or improve focus..."
-  );
+  status("🟡 Adjust camera position...");
  }
 
  if(stableFrames>=4){
@@ -361,61 +459,255 @@ function checkFrame(){
 
 function captureFrame(){
  if(captured||video.readyState<2){
-  if(!captured)status("Camera not ready yet.");
+  if(!captured)status("Camera not ready.");
   return;
  }
 
  captured=true;
 
- // Capture at the current video resolution.
- const photoCanvas=document.createElement("canvas");
- photoCanvas.width=video.videoWidth;
- photoCanvas.height=video.videoHeight;
+ const c=document.createElement("canvas");
+ c.width=video.videoWidth;
+ c.height=video.videoHeight;
 
- const pc=photoCanvas.getContext("2d");
- pc.drawImage(video,0,0);
+ c.getContext("2d").drawImage(video,0,0);
 
- still.src=photoCanvas.toDataURL("image/jpeg",0.9);
+ capturedCanvas=c;
+
+ still.src=c.toDataURL("image/jpeg",0.9);
  still.style.display="block";
  video.style.display="none";
 
  stopCamera();
 
- status("✅ Image captured. Checking statistics...");
+ status("✅ Captured. Reading charts...");
 
- analyzeImage(photoCanvas);
+ analyzeImage();
 }
 
-function analyzeImage(sourceCanvas){
- /*
-  Camera capture and image-quality checks are implemented.
+function isBlock(r,g,b){
+ const max=Math.max(r,g,b);
+ const min=Math.min(r,g,b);
 
-  Statistical recognition is intentionally not fabricated.
-  The next development stage must:
-  1. Detect the three chart boundaries.
-  2. Count eight columns of colored blocks.
-  3. Read the changing chart labels.
-  4. Verify chart and label confidence.
-  5. Apply the experimental weights.
- */
+ // Bright colored blocks, excluding dark background.
+ return max>105 &&
+  max-min>35 &&
+  (
+   r>g*1.2 ||
+   g>r*1.2 ||
+   (r>125&&g>110&&b<110)
+  );
+}
 
- $("diagnostics").textContent=
-  "Image captured: "+
-  sourceCanvas.width+" × "+
-  sourceCanvas.height+
-  "\nCamera capture successful."+
-  "\nChart-label recognition: not implemented."+
-  "\nBlock counting: requires calibration.";
+function analyzeImage(){
+ if(!capturedCanvas)return;
+
+ const source=capturedCanvas;
+
+ const canvas=document.createElement("canvas");
+ canvas.width=900;
+ canvas.height=1200;
+
+ const ctx=canvas.getContext("2d",{
+  willReadFrequently:true
+ });
+
+ ctx.drawImage(source,0,0,900,1200);
+
+ const pixels=ctx.getImageData(
+  0,0,900,1200
+ ).data;
+
+ const left=+$("left").value/100;
+ const right=+$("right").value/100;
+ const top=+$("top").value/100;
+ const bottom=+$("bottom").value/100;
+
+ if(right-left<.4||bottom-top<.1){
+  status("Invalid chart alignment.");
+  return;
+ }
+
+ const x1=left*900;
+ const x2=right*900;
+ const y1=top*1200;
+ const y2=bottom*1200;
+
+ const width=(x2-x1)/3;
+
+ const scores=Array(8).fill(0);
+ const report=[];
+ const chartReadings=[];
+ let validCharts=0;
+
+ const categoryIds=[
+  "leftCategory",
+  "middleCategory",
+  "rightCategory"
+ ];
+
+ // Preview the area being analyzed.
+ const preview=$("chartPreview");
+ preview.width=900;
+ preview.height=1200;
+
+ const pc=preview.getContext("2d");
+ pc.drawImage(canvas,0,0);
+
+ pc.strokeStyle="#00ff80";
+ pc.lineWidth=5;
+
+ for(let i=0;i<3;i++){
+  pc.strokeRect(
+   x1+i*width,y1,width,y2-y1
+  );
+ }
+
+ preview.style.display="block";
+
+ for(let chart=0;chart<3;chart++){
+
+  const chartLeft=x1+chart*width;
+  const chartRight=chartLeft+width;
+
+  // Ignore the green borders and horse labels.
+  const innerLeft=chartLeft+width*.045;
+  const innerRight=chartRight-width*.045;
+  const innerWidth=innerRight-innerLeft;
+
+  const heights=[];
+
+  for(let horse=0;horse<8;horse++){
+
+   const center=innerLeft+
+    (horse+.5)*innerWidth/8;
+
+   let coloredRows=0;
+
+   // Sample the colored blocks above each horse.
+   for(let y=y1+15;y<y2-35;y+=3){
+
+    let hits=0;
+
+    for(let dx=-4;dx<=4;dx+=2){
+
+     const x=Math.round(center+dx);
+     const yy=Math.round(y);
+
+     if(x<0||x>=900||yy<0||yy>=1200)
+      continue;
+
+     const k=(yy*900+x)*4;
+
+     if(isBlock(
+      pixels[k],
+      pixels[k+1],
+      pixels[k+2]
+     ))hits++;
+    }
+
+    if(hits>=2)coloredRows++;
+   }
+
+   heights.push(coloredRows);
+  }
+
+  const maximum=Math.max(...heights);
+
+  if(maximum>=6)validCharts++;
+
+  chartReadings.push(heights);
+
+  report.push(
+   ["LEFT","MIDDLE","RIGHT"][chart]+
+   ": "+heights.join(", ")
+  );
+ }
+
+ $("diagnostics").textContent=report.join("\n");
+
+ if(validCharts!==3){
+  results[race]=null;
+  showRace();
+
+  status("Chart recognition incomplete.");
+
+  $("resultMessage").textContent=
+   "Could not reliably read all three charts.";
+
+  return;
+ }
+
+ // Experimental category weights.
+ const subjectWeights={
+  horse:1.0,
+  jockey:.85,
+  trainer:.70
+ };
+
+ const statisticWeights={
+  earnings:.50,
+  first:1.0,
+  second:.65,
+  third:.40
+ };
+
+ const selected=categoryIds.map(id=>$(id).value);
+
+ if(selected.some(value=>!value)){
+  results[race]=null;
+  showRace();
+
+  status("Chart bars read. Select all 3 categories.");
+
+  $("resultMessage").textContent=
+   "Choose each chart's statistic, then tap Calculate Picks.";
+
+  return;
+ }
+
+ let totalWeight=0;
+
+ for(let chart=0;chart<3;chart++){
+
+  const [subject,statistic]=selected[chart].split("-");
+
+  const weight=
+   subjectWeights[subject]*
+   statisticWeights[statistic];
+
+  totalWeight+=weight;
+
+  const heights=chartReadings[chart];
+  const maximum=Math.max(...heights);
+
+  heights.forEach((height,horse)=>{
+   scores[horse]+=
+    weight*(maximum?height/maximum:0);
+  });
+ }
+
+ if(totalWeight<=0)return;
+
+ const ranked=scores.map((score,i)=>({
+  horse:i+1,
+  score:score/totalWeight
+ }));
+
+ ranked.sort((a,b)=>
+  b.score-a.score||a.horse-b.horse
+ );
+
+ results[race]=ranked.map(x=>x.horse);
+
+ showRace();
+
+ status("✅ Experimental ranking calculated.");
 
  $("resultMessage").textContent=
-  "Image captured successfully. "+
-  "Predictions withheld until chart recognition is validated.";
-
- status("📸 Capture complete. Scanner calibration needed.");
+  "Verify chart labels and detected block values before using picks.";
 }
 
 $("start").addEventListener("click",startCamera);
-
 $("capture").addEventListener("click",captureFrame);
 
 $("retake").addEventListener("click",()=>{
@@ -423,18 +715,24 @@ $("retake").addEventListener("click",()=>{
  startCamera();
 });
 
+$("calculate").addEventListener("click",analyzeImage);
+$("rescan").addEventListener("click",analyzeImage);
+
 $("next").addEventListener("click",()=>{
  if(race>=9)return;
 
  race++;
  captured=false;
- stableFrames=0;
+ capturedCanvas=null;
 
+ $("file").value="";
  $("resultMessage").textContent=
   "Waiting for a valid statistics scan.";
 
  $("diagnostics").textContent=
   "No image captured for this race.";
+
+ categoryIds.forEach(id=>$(id).value="");
 
  showRace();
  startCamera();
@@ -463,7 +761,10 @@ $("file").addEventListener("change",event=>{
 
    c.getContext("2d").drawImage(img,0,0);
 
-   analyzeImage(c);
+   capturedCanvas=c;
+
+   status("Photo loaded. Reading charts...");
+   analyzeImage();
   };
 
   img.onerror=()=>status("Unable to read photo.");
